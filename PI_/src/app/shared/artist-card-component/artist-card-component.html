@@ -1,6 +1,10 @@
 <article class="artist-card card">
   <a class="artist-card__photo" [routerLink]="['/tatuadores', artista().id]">
-    <span aria-hidden="true">{{ artista().nome.slice(0, 2).toUpperCase() }}</span>
+    @if (artista().fotoUrl) {
+      <img [src]="artista().fotoUrl | imagemApi" [alt]="'Foto de ' + artista().nome" />
+    } @else {
+      <span aria-hidden="true">{{ artista().nome.slice(0, 2).toUpperCase() }}</span>
+    }
   </a>
   <div class="artist-card__body">
     <h2>{{ artista().nome }}</h2>

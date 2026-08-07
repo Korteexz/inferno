@@ -2,10 +2,28 @@
   <div class="container tattoo-dashboard__layout">
     <aside>
       <article class="artist-card card">
-        <div class="avatar" aria-hidden="true">{{ iniciais() }}</div>
+        <label class="avatar-button" for="foto-perfil" title="Alterar foto de perfil">
+          @if (perfil()?.fotoUrl; as fotoUrl) {
+            <img class="avatar" [src]="fotoUrl | imagemApi" alt="Sua foto de perfil" />
+          } @else {
+            <span class="avatar" aria-hidden="true">{{ iniciais() }}</span>
+          }
+          <span class="avatar-button__hint">{{ enviandoFoto() ? 'Enviando...' : 'Alterar foto' }}</span>
+        </label>
+        <input
+          id="foto-perfil"
+          class="visually-hidden"
+          type="file"
+          accept="image/jpeg,image/png"
+          [disabled]="enviandoFoto()"
+          (change)="selecionarFoto($event)"
+        />
         <p>Área do tatuador</p>
         <h1>{{ authService.usuarioAtual()?.nome }}</h1>
         <span>Tatuador</span>
+        @if (mensagemFoto()) {
+          <small class="inline-feedback" aria-live="polite">{{ mensagemFoto() }}</small>
+        }
       </article>
 
       <nav class="artist-nav card" aria-label="Área do tatuador">
@@ -77,6 +95,87 @@
               </article>
             } @empty {
               <p class="feedback">Nenhum agendamento encontrado.</p>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="panel card portfolio-panel" aria-labelledby="portfolio-tatuador">
+        <header>
+          <div>
+            <p>Galeria</p>
+            <h2 id="portfolio-tatuador">Portfólio</h2>
+          </div>
+          <button
+            class="button button--small button--outline"
+            type="button"
+            (click)="formularioPortfolioAberto.update((aberto) => !aberto)"
+          >
+            {{ formularioPortfolioAberto() ? 'Cancelar' : 'Adicionar trabalho' }}
+          </button>
+        </header>
+
+        @if (formularioPortfolioAberto()) {
+          <form class="portfolio-form" (submit)="$event.preventDefault(); salvarTrabalho()">
+            <label>
+              Imagem
+              <input
+                type="file"
+                accept="image/jpeg,image/png"
+                required
+                (change)="selecionarImagemTrabalho($event)"
+              />
+            </label>
+            <label>
+              Descrição
+              <textarea
+                maxlength="2000"
+                required
+                [value]="descricaoTrabalho()"
+                (input)="atualizarDescricao($event)"
+              ></textarea>
+            </label>
+            <label>
+              Data
+              <input
+                type="date"
+                required
+                [max]="dataMaxima"
+                [value]="dataTrabalho()"
+                (input)="atualizarData($event)"
+              />
+            </label>
+            <button class="button button--small" type="submit" [disabled]="salvandoTrabalho()">
+              {{ salvandoTrabalho() ? 'Salvando...' : 'Salvar' }}
+            </button>
+          </form>
+        }
+
+        @if (mensagemPortfolio()) {
+          <p class="feedback" aria-live="polite">{{ mensagemPortfolio() }}</p>
+        }
+
+        @if (carregandoPortfolio()) {
+          <p class="feedback">Carregando portfólio...</p>
+        } @else {
+          <div class="portfolio-grid">
+            @for (trabalho of trabalhos(); track trabalho.id) {
+              <article>
+                <img [src]="trabalho.imagemUrl | imagemApi" [alt]="trabalho.titulo" loading="lazy" />
+                <div>
+                  <p>{{ trabalho.descricao }}</p>
+                  <time [attr.datetime]="trabalho.dataPublicacao">{{ trabalho.dataPublicacao }}</time>
+                  <button
+                    type="button"
+                    [disabled]="idExcluindo() === trabalho.id"
+                    (click)="excluirTrabalho(trabalho)"
+                  >
+                    {{ idExcluindo() === trabalho.id ? 'Excluindo...' : 'Excluir' }}
+                  </button>
+                </div>
+              </article>
+            } @empty {
+              <p class="feedback">Nenhum trabalho publicado ainda.</p>
             }
           </div>
         }

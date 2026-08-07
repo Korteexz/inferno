@@ -28,6 +28,7 @@ public class TatuadorMapper {
                 .nome(usuario.getNome())
                 .estilo(perfil == null ? null : perfil.getEstilo())
                 .biografia(perfil == null ? null : perfil.getBiografia())
+                .fotoUrl(perfil == null ? null : perfil.getFotoUrl())
                 .totalTrabalhos(totalTrabalhos)
                 .totalClientes(totalClientes)
                 .totalAgendamentos(totalAgendamentos)

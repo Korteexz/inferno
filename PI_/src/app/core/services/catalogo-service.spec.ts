@@ -36,6 +36,7 @@ describe('CatalogoService', () => {
         nome: 'Artista Real',
         estilo: 'Blackwork',
         biografia: 'Perfil persistido.',
+        fotoUrl: '/uploads/perfis/artista.png',
         totalTrabalhos: 2,
         totalClientes: 1,
         totalAgendamentos: 3,
@@ -83,5 +84,36 @@ describe('CatalogoService', () => {
     expect(portfolioRequest.request.method).toBe('GET');
     artistaRequest.flush({});
     portfolioRequest.flush({});
+  });
+
+  it('deve enviar foto e novo trabalho como multipart para o usuário autenticado', () => {
+    const foto = new File(['foto'], 'perfil.png', { type: 'image/png' });
+    const trabalho = new File(['trabalho'], 'trabalho.jpg', { type: 'image/jpeg' });
+
+    service.atualizarMinhaFoto(foto).subscribe();
+    service.criarMeuTrabalho(trabalho, 'Descrição real', '2026-08-07').subscribe();
+
+    const fotoRequest = httpTesting.expectOne(`${tatuadoresUrl}/me/foto`);
+    const trabalhoRequest = httpTesting.expectOne(`${portfoliosUrl}/meus`);
+    expect(fotoRequest.request.method).toBe('PUT');
+    expect((fotoRequest.request.body as FormData).get('foto')).toBe(foto);
+    expect(trabalhoRequest.request.method).toBe('POST');
+    expect((trabalhoRequest.request.body as FormData).get('imagem')).toBe(trabalho);
+    expect((trabalhoRequest.request.body as FormData).get('descricao')).toBe('Descrição real');
+    expect((trabalhoRequest.request.body as FormData).get('data')).toBe('2026-08-07');
+    fotoRequest.flush({});
+    trabalhoRequest.flush({});
+  });
+
+  it('deve usar endpoints distintos para exclusão do tatuador e do Admin', () => {
+    service.deletarMeuTrabalho(21).subscribe();
+    service.deletarTrabalhoComoAdmin(21).subscribe();
+
+    const proprio = httpTesting.expectOne(`${portfoliosUrl}/meus/21`);
+    const admin = httpTesting.expectOne(`${portfoliosUrl}/21`);
+    expect(proprio.request.method).toBe('DELETE');
+    expect(admin.request.method).toBe('DELETE');
+    proprio.flush(null);
+    admin.flush(null);
   });
 });

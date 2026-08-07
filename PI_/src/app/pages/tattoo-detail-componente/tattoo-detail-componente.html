@@ -10,7 +10,7 @@
       <div class="detail-grid">
         <div>
           <figure class="detail-image">
-            <img [src]="trabalho.imagemUrl" [alt]="trabalho.titulo" />
+            <img [src]="trabalho.imagemUrl | imagemApi" [alt]="trabalho.titulo" />
           </figure>
           <div class="detail-navigation">
             @if (anterior(); as item) {
@@ -25,7 +25,7 @@
           <div class="thumbnail-list">
             @for (item of trabalhosDoArtista(); track item.id) {
               <a [routerLink]="['/portfolio', item.id]">
-                <img [src]="item.imagemUrl" [alt]="item.titulo" loading="lazy" />
+                <img [src]="item.imagemUrl | imagemApi" [alt]="item.titulo" loading="lazy" />
               </a>
             }
           </div>
@@ -51,9 +51,17 @@
 
           @if (artista(); as artista) {
             <a class="artist-summary card" [routerLink]="['/tatuadores', artista.id]">
-              <span class="artist-placeholder" aria-hidden="true">
-                {{ artista.nome.slice(0, 2).toUpperCase() }}
-              </span>
+              @if (artista.fotoUrl) {
+                <img
+                  class="artist-placeholder"
+                  [src]="artista.fotoUrl | imagemApi"
+                  [alt]="'Foto de ' + artista.nome"
+                />
+              } @else {
+                <span class="artist-placeholder" aria-hidden="true">
+                  {{ artista.nome.slice(0, 2).toUpperCase() }}
+                </span>
+              }
               <span>
                 <strong>{{ artista.nome }}</strong>
                 <small>{{ artista.estilo || 'Estilo não informado' }}</small>
@@ -93,7 +101,7 @@
               <div>
                 @for (item of semelhantes(); track item.id) {
                   <a [routerLink]="['/portfolio', item.id]">
-                    <img [src]="item.imagemUrl" [alt]="item.titulo" loading="lazy" />
+                    <img [src]="item.imagemUrl | imagemApi" [alt]="item.titulo" loading="lazy" />
                   </a>
                 }
               </div>

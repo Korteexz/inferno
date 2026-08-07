@@ -140,6 +140,16 @@ export const routes: Routes = [
       },
 
       {
+        path: 'dashboard/portfolios',
+        title: 'Gerenciar portfólio | Code Ink',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./pages/portfolios-admin-componente/portfolios-admin-componente').then(
+            (m) => m.PortfoliosAdminComponente,
+          ),
+      },
+
+      {
         path: '**',
         title: 'Página não encontrada | Code Ink',
         loadComponent: () =>

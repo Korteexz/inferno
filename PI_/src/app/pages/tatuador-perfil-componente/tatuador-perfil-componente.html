@@ -9,9 +9,17 @@
     } @else if (artista(); as artista) {
       <div class="profile-grid">
         <aside>
-          <div class="profile-avatar" aria-hidden="true">
-            {{ artista.nome.slice(0, 2).toUpperCase() }}
-          </div>
+          @if (artista.fotoUrl) {
+            <img
+              class="profile-photo"
+              [src]="artista.fotoUrl | imagemApi"
+              [alt]="'Foto de ' + artista.nome"
+            />
+          } @else {
+            <div class="profile-avatar" aria-hidden="true">
+              {{ artista.nome.slice(0, 2).toUpperCase() }}
+            </div>
+          }
           <h1>{{ artista.nome }}</h1>
           <p class="specialty">{{ artista.estilo || 'Estilo ainda não informado' }}</p>
           <p class="bio">{{ artista.biografia || 'Biografia ainda não informada.' }}</p>
@@ -42,7 +50,11 @@
             <div class="works-grid">
               @for (trabalho of trabalhos(); track trabalho.id) {
                 <a [routerLink]="['/portfolio', trabalho.id]">
-                  <img [src]="trabalho.imagemUrl" [alt]="trabalho.titulo" loading="lazy" />
+                  <img
+                    [src]="trabalho.imagemUrl | imagemApi"
+                    [alt]="trabalho.titulo"
+                    loading="lazy"
+                  />
                 </a>
               }
             </div>

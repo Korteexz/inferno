@@ -32,4 +32,7 @@ public class Tatuador {
 
     @Column(length = 2000)
     private String biografia;
+
+    @Column(name = "foto_url", length = 500)
+    private String fotoUrl;
 }

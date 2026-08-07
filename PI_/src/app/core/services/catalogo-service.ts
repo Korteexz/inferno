@@ -22,6 +22,16 @@ export class CatalogoService {
     return this.http.get<ArtistaCatalogo>(`${this.tatuadoresUrl}/${id}`);
   }
 
+  buscarMeuPerfilDeTatuador(): Observable<ArtistaCatalogo> {
+    return this.http.get<ArtistaCatalogo>(`${this.tatuadoresUrl}/me`);
+  }
+
+  atualizarMinhaFoto(foto: File): Observable<ArtistaCatalogo> {
+    const formData = new FormData();
+    formData.set('foto', foto);
+    return this.http.put<ArtistaCatalogo>(`${this.tatuadoresUrl}/me/foto`, formData);
+  }
+
   listarFlashTattoos(): readonly FlashTattoo[] {
     return FLASH_TATTOOS;
   }
@@ -37,6 +47,30 @@ export class CatalogoService {
   listarTrabalhosDoArtista(tatuadorId: number): Observable<TrabalhoPortfolio[]> {
     const params = new HttpParams().set('tatuadorId', tatuadorId);
     return this.http.get<TrabalhoPortfolio[]>(this.portfoliosUrl, { params });
+  }
+
+  listarMeuPortfolio(): Observable<TrabalhoPortfolio[]> {
+    return this.http.get<TrabalhoPortfolio[]>(`${this.portfoliosUrl}/meus`);
+  }
+
+  criarMeuTrabalho(
+    imagem: File,
+    descricao: string,
+    data: string,
+  ): Observable<TrabalhoPortfolio> {
+    const formData = new FormData();
+    formData.set('imagem', imagem);
+    formData.set('descricao', descricao);
+    formData.set('data', data);
+    return this.http.post<TrabalhoPortfolio>(`${this.portfoliosUrl}/meus`, formData);
+  }
+
+  deletarMeuTrabalho(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.portfoliosUrl}/meus/${id}`);
+  }
+
+  deletarTrabalhoComoAdmin(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.portfoliosUrl}/${id}`);
   }
 
   buscarTrabalhoPortfolioPorId(id: number): Observable<TrabalhoPortfolio> {

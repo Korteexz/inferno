@@ -9,8 +9,11 @@ import com.pi.code_ink.service.TatuadorService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.security.Principal;
 import java.util.List;
 
 @RestController
@@ -28,6 +31,19 @@ public class TatuadorController {
     @GetMapping("/{id}")
     public ResponseEntity<TatuadorResponse> buscarPorId(@PathVariable Long id) {
         return ResponseEntity.ok(tatuadorService.buscarPorId(id));
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<TatuadorResponse> buscarMeuPerfil(Principal principal) {
+        return ResponseEntity.ok(tatuadorService.buscarMeuPerfil(principal.getName()));
+    }
+
+    @PutMapping(value = "/me/foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<TatuadorResponse> atualizarMinhaFoto(
+            @RequestPart("foto") MultipartFile foto,
+            Principal principal
+    ) {
+        return ResponseEntity.ok(tatuadorService.atualizarMinhaFoto(principal.getName(), foto));
     }
 
     @PostMapping

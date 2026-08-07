@@ -5,12 +5,15 @@ package com.pi.code_ink.controller;
 
 import com.pi.code_ink.dto.PortfolioRequest;
 import com.pi.code_ink.dto.PortfolioResponse;
+import com.pi.code_ink.dto.PortfolioUploadRequest;
 import com.pi.code_ink.service.PortfolioService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 
 @RestController
@@ -34,6 +37,25 @@ public class PortfolioController {
     @GetMapping("/{id}")
     public ResponseEntity<PortfolioResponse> buscarPorId(@PathVariable Long id) {
         return ResponseEntity.ok(portfolioService.buscarPorId(id));
+    }
+
+    @GetMapping("/meus")
+    public ResponseEntity<List<PortfolioResponse>> listarMeus(Principal principal) {
+        return ResponseEntity.ok(portfolioService.listarMeus(principal.getName()));
+    }
+
+    @PostMapping(value = "/meus", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<PortfolioResponse> criarMeu(
+            @Valid @ModelAttribute PortfolioUploadRequest request,
+            Principal principal
+    ) {
+        return ResponseEntity.ok(portfolioService.criarMeu(request, principal.getName()));
+    }
+
+    @DeleteMapping("/meus/{id}")
+    public ResponseEntity<Void> deletarMeu(@PathVariable Long id, Principal principal) {
+        portfolioService.deletarMeu(id, principal.getName());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping

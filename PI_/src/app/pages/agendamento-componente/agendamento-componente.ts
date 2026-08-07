@@ -11,6 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { combineLatest, forkJoin } from 'rxjs';
 import { HeaderComponent } from '../../shared/header-component/header-component';
+import { ImagemApiPipe } from '../../shared/imagem-api-pipe/imagem-api-pipe';
 import { AgendamentoService } from '../../core/services/agendamento-service';
 import { AuthService } from '../../core/services/auth-service';
 import { CatalogoService } from '../../core/services/catalogo-service';
@@ -33,7 +34,7 @@ interface EtapaVisivel {
 
 @Component({
   selector: 'app-agendamento-componente',
-  imports: [RouterLink, HeaderComponent],
+  imports: [RouterLink, HeaderComponent, ImagemApiPipe],
   templateUrl: './agendamento-componente.html',
   styleUrl: './agendamento-componente.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

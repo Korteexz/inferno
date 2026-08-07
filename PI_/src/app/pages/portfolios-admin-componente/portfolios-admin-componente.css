@@ -1,0 +1,104 @@
+.admin-portfolios {
+  width: min(calc(100% - 2.5rem), var(--container));
+  margin-inline: auto;
+  padding-block: clamp(2.5rem, 6vw, 5rem);
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 2rem;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.admin-portfolios > header {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+}
+
+.admin-portfolios > header p,
+.admin-portfolios > header h1,
+.admin-portfolios > header span {
+  margin: 0;
+}
+
+.admin-portfolios > header p {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.admin-portfolios > header h1 {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+}
+
+.admin-portfolios > header span,
+.feedback,
+time {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.feedback--error {
+  color: #ef8b8b;
+}
+
+.portfolio-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.portfolio-grid article {
+  overflow: hidden;
+}
+
+.portfolio-grid img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.portfolio-grid article > div {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem;
+}
+
+.portfolio-grid h2,
+.portfolio-grid p {
+  margin: 0;
+}
+
+.portfolio-grid h2 {
+  font-size: 0.86rem;
+}
+
+.portfolio-grid p {
+  color: var(--text-secondary);
+  font-size: 0.73rem;
+}
+
+.portfolio-grid button {
+  justify-self: start;
+  border: 1px solid rgb(235 100 100 / 0.35);
+  background: transparent;
+  color: #ef8b8b;
+  padding: 0.5rem 0.7rem;
+  font: inherit;
+  font-size: 0.68rem;
+}
+
+@media (max-width: 800px) {
+  .portfolio-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .portfolio-grid {
+    grid-template-columns: 1fr;
+  }
+}

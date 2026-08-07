@@ -1,0 +1,39 @@
+<section class="admin-portfolios">
+  <a class="back-link" routerLink="/dashboard">← Voltar ao dashboard</a>
+
+  <header>
+    <p>Área administrativa</p>
+    <h1>Gerenciar portfólio</h1>
+    <span>{{ trabalhos().length }} trabalhos publicados</span>
+  </header>
+
+  @if (mensagemErro()) {
+    <p class="feedback feedback--error" role="alert">{{ mensagemErro() }}</p>
+  }
+
+  @if (carregando()) {
+    <p class="feedback">Carregando portfólio...</p>
+  } @else {
+    <div class="portfolio-grid">
+      @for (trabalho of trabalhos(); track trabalho.id) {
+        <article class="card">
+          <img [src]="trabalho.imagemUrl | imagemApi" [alt]="trabalho.titulo" loading="lazy" />
+          <div>
+            <h2>{{ trabalho.artista }}</h2>
+            <p>{{ trabalho.descricao }}</p>
+            <time [attr.datetime]="trabalho.dataPublicacao">{{ trabalho.dataPublicacao }}</time>
+            <button
+              type="button"
+              [disabled]="idExcluindo() === trabalho.id"
+              (click)="excluir(trabalho)"
+            >
+              {{ idExcluindo() === trabalho.id ? 'Excluindo...' : 'Excluir trabalho' }}
+            </button>
+          </div>
+        </article>
+      } @empty {
+        <p class="feedback">Nenhum trabalho publicado ainda.</p>
+      }
+    </div>
+  }
+</section>

@@ -3,6 +3,7 @@ export interface ArtistaCatalogo {
   nome: string;
   estilo: string | null;
   biografia: string | null;
+  fotoUrl: string | null;
   totalTrabalhos: number;
   totalClientes: number;
   totalAgendamentos: number;

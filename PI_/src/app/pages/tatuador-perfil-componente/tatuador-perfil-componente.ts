@@ -5,10 +5,11 @@ import { EMPTY, forkJoin, map, switchMap } from 'rxjs';
 
 import { CatalogoService } from '../../core/services/catalogo-service';
 import type { ArtistaCatalogo, TrabalhoPortfolio } from '../../models/catalogo';
+import { ImagemApiPipe } from '../../shared/imagem-api-pipe/imagem-api-pipe';
 
 @Component({
   selector: 'app-tatuador-perfil-componente',
-  imports: [RouterLink],
+  imports: [RouterLink, ImagemApiPipe],
   templateUrl: './tatuador-perfil-componente.html',
   styleUrl: './tatuador-perfil-componente.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

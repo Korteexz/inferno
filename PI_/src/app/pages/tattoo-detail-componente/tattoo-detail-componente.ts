@@ -12,10 +12,11 @@ import { EMPTY, forkJoin, map, of, switchMap } from 'rxjs';
 
 import { CatalogoService } from '../../core/services/catalogo-service';
 import type { ArtistaCatalogo, TrabalhoPortfolio } from '../../models/catalogo';
+import { ImagemApiPipe } from '../../shared/imagem-api-pipe/imagem-api-pipe';
 
 @Component({
   selector: 'app-tattoo-detail-componente',
-  imports: [RouterLink],
+  imports: [RouterLink, ImagemApiPipe],
   templateUrl: './tattoo-detail-componente.html',
   styleUrl: './tattoo-detail-componente.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

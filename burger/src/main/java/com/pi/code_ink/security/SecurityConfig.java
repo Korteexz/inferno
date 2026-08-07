@@ -54,7 +54,13 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/cadastro", "/api/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/portfolios/**", "/api/tatuadores/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/portfolios/meus", "/api/tatuadores/me")
+                        .hasRole("TATUADOR")
+                        .requestMatchers(HttpMethod.PUT, "/api/tatuadores/me/foto").hasRole("TATUADOR")
+                        .requestMatchers(HttpMethod.POST, "/api/portfolios/meus").hasRole("TATUADOR")
+                        .requestMatchers(HttpMethod.DELETE, "/api/portfolios/meus/**").hasRole("TATUADOR")
+                        .requestMatchers(HttpMethod.GET, "/api/portfolios/**", "/api/tatuadores/**", "/uploads/**")
+                        .permitAll()
                         .requestMatchers("/api/admins/**", "/api/usuarios/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/agendamentos/meus").hasRole("CLIENTE")
                         .requestMatchers(HttpMethod.GET, "/api/agendamentos/tatuador/meus").hasRole("TATUADOR")
@@ -67,7 +73,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/clientes/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/portfolios/**").hasAnyRole("ADMIN", "TATUADOR")
                         .requestMatchers(HttpMethod.PUT, "/api/portfolios/**").hasAnyRole("ADMIN", "TATUADOR")
-                        .requestMatchers(HttpMethod.DELETE, "/api/portfolios/**").hasAnyRole("ADMIN", "TATUADOR")
+                        .requestMatchers(HttpMethod.DELETE, "/api/portfolios/**").hasRole("ADMIN")
                         .requestMatchers("/api/pagamentos/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

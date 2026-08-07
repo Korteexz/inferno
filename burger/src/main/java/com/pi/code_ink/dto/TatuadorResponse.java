@@ -18,6 +18,7 @@ public class TatuadorResponse {
     private String nome;
     private String estilo;
     private String biografia;
+    private String fotoUrl;
     private long totalTrabalhos;
     private long totalClientes;
     private long totalAgendamentos;

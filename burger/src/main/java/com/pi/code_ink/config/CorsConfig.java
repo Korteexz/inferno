@@ -3,7 +3,12 @@ package com.pi.code_ink.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+import org.springframework.beans.factory.annotation.Value;
+
+import java.nio.file.Path;
 
 /**
  * Configuracao de CORS para permitir que o frontend Angular (http://localhost:4200)
@@ -12,6 +17,9 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  */
 @Configuration
 public class CorsConfig {
+
+    @Value("${app.upload.dir:uploads}")
+    private String diretorioUploads;
 
     @Bean
     public WebMvcConfigurer corsConfigurer() {
@@ -22,6 +30,17 @@ public class CorsConfig {
                         .allowedOrigins("http://localhost:4200")
                         .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                         .allowedHeaders("*");
+            }
+
+            @Override
+            public void addResourceHandlers(ResourceHandlerRegistry registry) {
+                String localizacao = Path.of(diretorioUploads)
+                        .toAbsolutePath()
+                        .normalize()
+                        .toUri()
+                        .toString();
+                registry.addResourceHandler("/uploads/**")
+                        .addResourceLocations(localizacao);
             }
         };
     }

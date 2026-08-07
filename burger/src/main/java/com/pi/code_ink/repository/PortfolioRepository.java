@@ -23,5 +23,7 @@ public interface PortfolioRepository extends JpaRepository<Portfolio, Long> {
 
     Optional<Portfolio> findByIdAndTatuadorPerfil(Long id, Role perfil);
 
+    Optional<Portfolio> findByIdAndTatuadorId(Long id, Long tatuadorId);
+
     long countByTatuadorId(Long tatuadorId);
 }
