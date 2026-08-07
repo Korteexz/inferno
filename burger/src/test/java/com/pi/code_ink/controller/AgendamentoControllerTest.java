@@ -58,6 +58,28 @@ class AgendamentoControllerTest {
     }
 
     @Test
+    void deveListarAgendamentosDoTatuadorAutenticado() throws Exception {
+        when(agendamentoService.listarMeusDoTatuador("artista.a@exemplo.com"))
+                .thenReturn(java.util.List.of(
+                        AgendamentoResponse.builder()
+                                .id(2L)
+                                .cliente("Cliente Teste")
+                                .artista("Artista A")
+                                .data("31/08/2026")
+                                .horario("10:00")
+                                .status("Confirmado")
+                                .build()
+                ));
+
+        mockMvc.perform(get("/api/agendamentos/tatuador/meus")
+                        .principal(() -> "artista.a@exemplo.com"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].artista").value("Artista A"));
+
+        verify(agendamentoService).listarMeusDoTatuador("artista.a@exemplo.com");
+    }
+
+    @Test
     void deveAtualizarStatusComSucesso() throws Exception {
         AgendamentoResponse response = AgendamentoResponse.builder()
                 .id(1L)

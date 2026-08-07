@@ -88,6 +88,29 @@ class AgendamentoServiceTest {
     }
 
     @Test
+    void deveRetornarSomenteAgendamentosDoTatuadorAutenticado() {
+        Usuario tatuador = Usuario.builder()
+                .nome("Artista A")
+                .email("artista.a@exemplo.com")
+                .build();
+        List<Agendamento> agendamentosDoTatuador = List.of(
+                criarAgendamentoDoArtista(10L, "Cliente A", "Artista A"),
+                criarAgendamentoDoArtista(11L, "Cliente B", "Artista A")
+        );
+        when(usuarioRepository.findByEmail("artista.a@exemplo.com")).thenReturn(Optional.of(tatuador));
+        when(agendamentoRepository.findAllByArtistaIgnoreCase("Artista A"))
+                .thenReturn(agendamentosDoTatuador);
+
+        List<AgendamentoResponse> resposta =
+                agendamentoService.listarMeusDoTatuador(" ARTISTA.A@EXEMPLO.COM ");
+
+        assertEquals(2, resposta.size());
+        assertEquals(0, resposta.stream().filter(item -> "Artista B".equals(item.getArtista())).count());
+        verify(agendamentoRepository).findAllByArtistaIgnoreCase("Artista A");
+        verify(agendamentoRepository, never()).findAll();
+    }
+
+    @Test
     void deveAtualizarSomenteOStatusDoAgendamento() {
         Agendamento agendamento = Agendamento.builder()
                 .id(1L)
@@ -137,6 +160,18 @@ class AgendamentoServiceTest {
                 .data("30/08/2026")
                 .horario("14:00")
                 .status(status)
+                .projeto("Projeto Teste")
+                .build();
+    }
+
+    private Agendamento criarAgendamentoDoArtista(Long id, String cliente, String artista) {
+        return Agendamento.builder()
+                .id(id)
+                .cliente(cliente)
+                .artista(artista)
+                .data("30/08/2026")
+                .horario("14:00")
+                .status("Pendente")
                 .projeto("Projeto Teste")
                 .build();
     }

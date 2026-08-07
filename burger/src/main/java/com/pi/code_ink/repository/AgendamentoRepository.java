@@ -13,4 +13,6 @@ import java.util.List;
 public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> {
 
     List<Agendamento> findAllByClienteIgnoreCase(String cliente);
+
+    List<Agendamento> findAllByArtistaIgnoreCase(String artista);
 }

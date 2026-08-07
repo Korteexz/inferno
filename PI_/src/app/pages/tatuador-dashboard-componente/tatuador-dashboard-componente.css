@@ -1,0 +1,212 @@
+.tattoo-dashboard__layout {
+  display: grid;
+  grid-template-columns: minmax(14rem, 0.8fr) 3fr;
+  gap: 1.5rem;
+}
+
+.tattoo-dashboard aside,
+.tattoo-dashboard main {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+
+.artist-card {
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.avatar {
+  display: grid;
+  width: 4rem;
+  height: 4rem;
+  margin: 0 auto 1rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-soft);
+  font-weight: 700;
+}
+
+.artist-card p,
+.artist-card h1,
+.artist-card span {
+  margin: 0;
+}
+
+.artist-card p,
+.dashboard-header p,
+.panel header p {
+  color: var(--text-muted);
+  font-size: 0.65rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.artist-card h1 {
+  margin-top: 0.45rem;
+  font-size: 1rem;
+}
+
+.artist-card span {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.artist-nav {
+  overflow: hidden;
+}
+
+.artist-nav a,
+.artist-nav button {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  padding: 0.9rem 1rem;
+  font: inherit;
+  font-size: 0.75rem;
+  text-align: left;
+}
+
+.artist-nav a:hover,
+.artist-nav button:hover {
+  background: var(--surface-soft);
+  color: var(--text-primary);
+}
+
+.artist-nav span {
+  display: grid;
+  min-width: 1.3rem;
+  height: 1.3rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--text-primary);
+  color: var(--surface-base);
+  font-size: 0.6rem;
+}
+
+.dashboard-header,
+.panel > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.dashboard-header p,
+.dashboard-header h2,
+.panel header p,
+.panel header h2 {
+  margin: 0;
+}
+
+.dashboard-header h2 {
+  margin-top: 0.35rem;
+  font-size: clamp(1.5rem, 4vw, 2.5rem);
+}
+
+.panel {
+  padding: 1.4rem;
+}
+
+.panel h2 {
+  margin: 0 0 1rem;
+  font-size: 0.92rem;
+}
+
+.panel header h2 {
+  margin: 0.3rem 0 0;
+}
+
+.panel header > strong {
+  font-size: 1.5rem;
+}
+
+.panel dl {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+.panel dt {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+}
+
+.panel dd {
+  margin: 0.3rem 0 0;
+  font-size: 0.78rem;
+}
+
+.appointment-list {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.appointment-list article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem;
+  border: 1px solid var(--border);
+  background: var(--surface-base);
+}
+
+.appointment-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.appointment-main strong {
+  font-size: 0.76rem;
+}
+
+.appointment-main span,
+.feedback {
+  color: var(--text-muted);
+  font-size: 0.67rem;
+}
+
+.feedback {
+  margin: 1rem 0 0;
+}
+
+.status--danger {
+  border-color: rgb(235 100 100 / 0.35);
+  background: rgb(235 100 100 / 0.08);
+  color: #ef8b8b;
+}
+
+.status--finished {
+  border-color: rgb(165 140 235 / 0.35);
+  background: rgb(165 140 235 / 0.08);
+  color: #b9a3f5;
+}
+
+@media (max-width: 760px) {
+  .tattoo-dashboard__layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 500px) {
+  .dashboard-header,
+  .panel > header,
+  .appointment-list article {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .panel dl {
+    grid-template-columns: 1fr;
+  }
+}

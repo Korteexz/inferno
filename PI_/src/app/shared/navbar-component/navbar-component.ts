@@ -40,7 +40,7 @@ export class NavbarComponent {
     const perfil = this.authService.usuarioAtual()?.perfil;
 
     if (perfil === 'ADMIN') return '/dashboard';
-    if (perfil === 'TATUADOR') return '/tatuadores';
+    if (perfil === 'TATUADOR') return '/tatuador/perfil';
     return '/perfil';
   }
 }

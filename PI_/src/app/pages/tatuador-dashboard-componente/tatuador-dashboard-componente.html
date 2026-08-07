@@ -1,0 +1,86 @@
+<section class="section tattoo-dashboard">
+  <div class="container tattoo-dashboard__layout">
+    <aside>
+      <article class="artist-card card">
+        <div class="avatar" aria-hidden="true">{{ iniciais() }}</div>
+        <p>Área do tatuador</p>
+        <h1>{{ authService.usuarioAtual()?.nome }}</h1>
+        <span>Tatuador</span>
+      </article>
+
+      <nav class="artist-nav card" aria-label="Área do tatuador">
+        <a routerLink="/tatuador/perfil"
+          >Meus agendamentos <span>{{ agendamentos().length }}</span></a
+        >
+        <button type="button" (click)="sair()">Sair</button>
+      </nav>
+    </aside>
+
+    <main>
+      <header class="dashboard-header">
+        <div>
+          <p>Bem-vindo à sua área</p>
+          <h2>Olá, {{ authService.usuarioAtual()?.nome }}</h2>
+        </div>
+        <button class="button button--small button--outline" type="button" (click)="sair()">
+          Sair
+        </button>
+      </header>
+
+      <section class="panel card" aria-labelledby="dados-tatuador">
+        <h2 id="dados-tatuador">Seus dados</h2>
+        <dl>
+          <div>
+            <dt>Nome</dt>
+            <dd>{{ authService.usuarioAtual()?.nome }}</dd>
+          </div>
+          <div>
+            <dt>E-mail</dt>
+            <dd>{{ authService.usuarioAtual()?.email }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="panel card" aria-labelledby="agenda-tatuador">
+        <header>
+          <div>
+            <p>Agenda</p>
+            <h2 id="agenda-tatuador">Meus agendamentos</h2>
+          </div>
+          <strong>{{ agendamentos().length }}</strong>
+        </header>
+
+        @if (mensagemErro()) {
+          <p class="feedback" role="alert">{{ mensagemErro() }}</p>
+        } @else if (carregando()) {
+          <p class="feedback">Carregando agendamentos...</p>
+        } @else {
+          <div class="appointment-list">
+            @for (agendamento of agendamentos(); track agendamento.id) {
+              <article>
+                <div class="appointment-main">
+                  <strong>{{ agendamento.cliente }}</strong>
+                  <span>
+                    {{ agendamento.data }} · {{ agendamento.horario }}
+                    {{ agendamento.projeto ? ' · ' + agendamento.projeto : '' }}
+                  </span>
+                </div>
+                <span
+                  class="status"
+                  [class.status--success]="agendamento.status === 'Confirmado'"
+                  [class.status--warning]="agendamento.status === 'Pendente'"
+                  [class.status--danger]="agendamento.status === 'Cancelado'"
+                  [class.status--finished]="agendamento.status === 'Finalizado'"
+                >
+                  {{ agendamento.status }}
+                </span>
+              </article>
+            } @empty {
+              <p class="feedback">Nenhum agendamento encontrado.</p>
+            }
+          </div>
+        }
+      </section>
+    </main>
+  </div>
+</section>

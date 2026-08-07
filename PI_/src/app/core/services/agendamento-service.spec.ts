@@ -94,6 +94,31 @@ describe('AgendamentoService', () => {
     expect(agendamentos?.[0].cliente).toBe('Cliente A');
   });
 
+  it('deve listar a agenda do tatuador autenticado pela rota específica', () => {
+    let agendamentos: AgendamentoResumo[] | undefined;
+
+    service.listarMeusComoTatuador().subscribe((resultado) => {
+      agendamentos = resultado;
+    });
+
+    const request = httpTesting.expectOne(`${apiUrl}/tatuador/meus`);
+    expect(request.request.method).toBe('GET');
+
+    request.flush([
+      {
+        id: 8,
+        cliente: 'Cliente A',
+        artista: 'Artista A',
+        data: '31/08/2026',
+        horario: '10:00',
+        status: 'Confirmado',
+      },
+    ]);
+
+    expect(agendamentos).toHaveLength(1);
+    expect(agendamentos?.[0].artista).toBe('Artista A');
+  });
+
   it('deve cadastrar um agendamento real pela API', () => {
     let agendamentoCriado: AgendamentoResumo | undefined;
 

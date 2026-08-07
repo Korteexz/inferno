@@ -32,6 +32,11 @@ public class AgendamentoController {
         return ResponseEntity.ok(agendamentoService.listarMeus(principal.getName()));
     }
 
+    @GetMapping("/tatuador/meus")
+    public ResponseEntity<List<AgendamentoResponse>> listarMeusDoTatuador(Principal principal) {
+        return ResponseEntity.ok(agendamentoService.listarMeusDoTatuador(principal.getName()));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<AgendamentoResponse> buscarPorId(@PathVariable Long id) {
         return ResponseEntity.ok(agendamentoService.buscarPorId(id));

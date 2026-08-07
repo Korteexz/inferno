@@ -43,6 +43,16 @@ public class AgendamentoService {
                 .collect(Collectors.toList());
     }
 
+    public List<AgendamentoResponse> listarMeusDoTatuador(String emailUsuarioAutenticado) {
+        String emailNormalizado = emailUsuarioAutenticado.trim().toLowerCase(Locale.ROOT);
+        Usuario usuario = usuarioRepository.findByEmail(emailNormalizado)
+                .orElseThrow(() -> new NotFoundException("Usuario autenticado nao encontrado."));
+
+        return agendamentoRepository.findAllByArtistaIgnoreCase(usuario.getNome()).stream()
+                .map(agendamentoMapper::toResponse)
+                .collect(Collectors.toList());
+    }
+
     public AgendamentoResponse buscarPorId(Long id) {
         throw new UnsupportedOperationException("Not implemented yet");
     }

@@ -87,6 +87,18 @@ describe('guards de autenticação', () => {
     expect(resultado).toBe(true);
   });
 
+  it('deve rejeitar CLIENTE na rota exclusiva do tatuador', async () => {
+    const resultado = await avaliar(tatuadorGuard, {
+      id: 1,
+      nome: 'Cliente',
+      email: 'cliente@exemplo.com',
+      telefone: '21999999999',
+      perfil: 'CLIENTE',
+    });
+
+    expect(TestBed.inject(Router).serializeUrl(resultado as UrlTree)).toContain('/login');
+  });
+
   it('deve redirecionar usuário não autenticado preservando o destino', async () => {
     const resultado = await avaliar(authGuardGuard, null);
 

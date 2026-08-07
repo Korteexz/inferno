@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './core/guards/admin-guard';
 import { clienteGuard } from './core/guards/cliente-guard';
+import { tatuadorGuard } from './core/guards/tatuador-guard';
 import { SiteLayoutComponent } from './shared/site-layout-component/site-layout-component';
 
 export const routes: Routes = [
@@ -88,6 +89,15 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/cliente-perfil-componente/cliente-perfil-componente').then(
             (m) => m.ClientePerfilComponente,
+          ),
+      },
+      {
+        path: 'tatuador/perfil',
+        title: 'Área do tatuador | Code Ink',
+        canActivate: [tatuadorGuard],
+        loadComponent: () =>
+          import('./pages/tatuador-dashboard-componente/tatuador-dashboard-componente').then(
+            (m) => m.TatuadorDashboardComponente,
           ),
       },
       {
