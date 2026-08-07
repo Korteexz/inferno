@@ -3,12 +3,15 @@ package com.pi.code_ink.service;
 import com.pi.code_ink.dto.AgendamentoResponse;
 import com.pi.code_ink.dto.AtualizarStatusAgendamentoRequest;
 import com.pi.code_ink.entity.Agendamento;
+import com.pi.code_ink.entity.Usuario;
 import com.pi.code_ink.exception.NotFoundException;
 import com.pi.code_ink.mapper.AgendamentoMapper;
 import com.pi.code_ink.repository.AgendamentoRepository;
+import com.pi.code_ink.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -22,12 +25,66 @@ import static org.mockito.Mockito.when;
 class AgendamentoServiceTest {
 
     private AgendamentoRepository agendamentoRepository;
+    private UsuarioRepository usuarioRepository;
     private AgendamentoService agendamentoService;
 
     @BeforeEach
     void setUp() {
         agendamentoRepository = mock(AgendamentoRepository.class);
-        agendamentoService = new AgendamentoService(agendamentoRepository, new AgendamentoMapper());
+        usuarioRepository = mock(UsuarioRepository.class);
+        agendamentoService = new AgendamentoService(
+                agendamentoRepository,
+                new AgendamentoMapper(),
+                usuarioRepository
+        );
+    }
+
+    @Test
+    void deveRetornarListaVaziaQuandoClienteNaoPossuirAgendamentos() {
+        Usuario cliente = Usuario.builder().nome("Cliente A").email("cliente.a@exemplo.com").build();
+        when(usuarioRepository.findByEmail("cliente.a@exemplo.com")).thenReturn(Optional.of(cliente));
+        when(agendamentoRepository.findAllByClienteIgnoreCase("Cliente A")).thenReturn(List.of());
+
+        List<AgendamentoResponse> resposta = agendamentoService.listarMeus("CLIENTE.A@EXEMPLO.COM");
+
+        assertEquals(0, resposta.size());
+        verify(agendamentoRepository).findAllByClienteIgnoreCase("Cliente A");
+    }
+
+    @Test
+    void deveRetornarUmAgendamentoDoClienteAutenticado() {
+        Usuario cliente = Usuario.builder().nome("Cliente A").email("cliente.a@exemplo.com").build();
+        Agendamento agendamento = criarAgendamento(1L, "Cliente A", "Pendente");
+        when(usuarioRepository.findByEmail("cliente.a@exemplo.com")).thenReturn(Optional.of(cliente));
+        when(agendamentoRepository.findAllByClienteIgnoreCase("Cliente A"))
+                .thenReturn(List.of(agendamento));
+
+        List<AgendamentoResponse> resposta = agendamentoService.listarMeus("cliente.a@exemplo.com");
+
+        assertEquals(1, resposta.size());
+        assertEquals("Cliente A", resposta.getFirst().getCliente());
+        assertEquals("Pendente", resposta.getFirst().getStatus());
+    }
+
+    @Test
+    void deveRetornarVariosStatusSemIncluirOutroCliente() {
+        Usuario cliente = Usuario.builder().nome("Cliente A").email("cliente.a@exemplo.com").build();
+        List<Agendamento> agendamentosDoCliente = List.of(
+                criarAgendamento(1L, "Cliente A", "Pendente"),
+                criarAgendamento(2L, "Cliente A", "Confirmado"),
+                criarAgendamento(3L, "Cliente A", "Cancelado")
+        );
+        when(usuarioRepository.findByEmail("cliente.a@exemplo.com")).thenReturn(Optional.of(cliente));
+        when(agendamentoRepository.findAllByClienteIgnoreCase("Cliente A"))
+                .thenReturn(agendamentosDoCliente);
+
+        List<AgendamentoResponse> resposta = agendamentoService.listarMeus("cliente.a@exemplo.com");
+
+        assertEquals(3, resposta.size());
+        assertEquals(List.of("Pendente", "Confirmado", "Cancelado"),
+                resposta.stream().map(AgendamentoResponse::getStatus).toList());
+        assertEquals(0, resposta.stream().filter(item -> "Cliente B".equals(item.getCliente())).count());
+        verify(agendamentoRepository).findAllByClienteIgnoreCase("Cliente A");
     }
 
     @Test
@@ -70,5 +127,17 @@ class AgendamentoServiceTest {
         );
 
         verify(agendamentoRepository, never()).save(any());
+    }
+
+    private Agendamento criarAgendamento(Long id, String cliente, String status) {
+        return Agendamento.builder()
+                .id(id)
+                .cliente(cliente)
+                .artista("Artista Teste")
+                .data("30/08/2026")
+                .horario("14:00")
+                .status(status)
+                .projeto("Projeto Teste")
+                .build();
     }
 }

@@ -7,13 +7,16 @@ import com.pi.code_ink.dto.AgendamentoRequest;
 import com.pi.code_ink.dto.AgendamentoResponse;
 import com.pi.code_ink.dto.AtualizarStatusAgendamentoRequest;
 import com.pi.code_ink.entity.Agendamento;
+import com.pi.code_ink.entity.Usuario;
 import com.pi.code_ink.exception.NotFoundException;
 import com.pi.code_ink.mapper.AgendamentoMapper;
 import com.pi.code_ink.repository.AgendamentoRepository;
+import com.pi.code_ink.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 @Service
@@ -22,9 +25,20 @@ public class AgendamentoService {
 
     private final AgendamentoRepository agendamentoRepository;
     private final AgendamentoMapper agendamentoMapper;
+    private final UsuarioRepository usuarioRepository;
 
     public List<AgendamentoResponse> listarTodos() {
         return agendamentoRepository.findAll().stream()
+                .map(agendamentoMapper::toResponse)
+                .collect(Collectors.toList());
+    }
+
+    public List<AgendamentoResponse> listarMeus(String emailUsuarioAutenticado) {
+        String emailNormalizado = emailUsuarioAutenticado.trim().toLowerCase(Locale.ROOT);
+        Usuario usuario = usuarioRepository.findByEmail(emailNormalizado)
+                .orElseThrow(() -> new NotFoundException("Usuario autenticado nao encontrado."));
+
+        return agendamentoRepository.findAllByClienteIgnoreCase(usuario.getNome()).stream()
                 .map(agendamentoMapper::toResponse)
                 .collect(Collectors.toList());
     }

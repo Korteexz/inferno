@@ -102,6 +102,7 @@ describe('AgendamentoComponente', () => {
 
     expect(elemento.querySelector('.booking-panel h2')?.textContent).toContain('Data e horário');
     expect(elemento.querySelectorAll('.steps li')).toHaveLength(2);
+    expect(elemento.querySelector('.booking-context')?.textContent).toContain('Leão Realista');
     expect(
       (elemento.querySelector('.booking-navigation .button--ghost') as HTMLButtonElement).disabled,
     ).toBe(true);
@@ -164,6 +165,7 @@ describe('AgendamentoComponente', () => {
     const elemento = harness.routeNativeElement as HTMLElement;
 
     expect(elemento.querySelector('.artist-options')).not.toBeNull();
+    expect(elemento.querySelector('.booking-context')?.textContent).toContain('Serpente');
     (elemento.querySelector('.artist-options button') as HTMLButtonElement).click();
     harness.detectChanges();
     avancar(elemento);
@@ -199,6 +201,24 @@ describe('AgendamentoComponente', () => {
 
     expect(elemento.querySelector('.option-grid')).not.toBeNull();
     expect(elemento.querySelectorAll('.steps li')).toHaveLength(4);
+  });
+
+  it('deve limpar o contexto ao acessar o agendamento generico no mesmo componente', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/agendamento?origem=flash&flashId=1', AgendamentoComponente);
+    harness.detectChanges();
+
+    expect(harness.routeNativeElement?.querySelector('.booking-context')).not.toBeNull();
+
+    await harness.navigateByUrl('/agendamento', AgendamentoComponente);
+    harness.detectChanges();
+
+    const elemento = harness.routeNativeElement as HTMLElement;
+
+    expect(elemento.querySelector('.booking-context')).toBeNull();
+    expect(elemento.querySelector('.option-grid')).not.toBeNull();
+    expect(elemento.querySelectorAll('.steps li')).toHaveLength(4);
+    expect(elemento.querySelector('.artist-options')).toBeNull();
   });
 });
 

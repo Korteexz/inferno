@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 
 @RestController
@@ -24,6 +25,11 @@ public class AgendamentoController {
     @GetMapping
     public ResponseEntity<List<AgendamentoResponse>> listarTodos() {
         return ResponseEntity.ok(agendamentoService.listarTodos());
+    }
+
+    @GetMapping("/meus")
+    public ResponseEntity<List<AgendamentoResponse>> listarMeus(Principal principal) {
+        return ResponseEntity.ok(agendamentoService.listarMeus(principal.getName()));
     }
 
     @GetMapping("/{id}")

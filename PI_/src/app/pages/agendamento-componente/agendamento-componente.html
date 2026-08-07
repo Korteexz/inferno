@@ -17,6 +17,26 @@
       }
     </ol>
 
+    @if (portfolioSelecionado(); as portfolio) {
+      <aside class="booking-context card" aria-label="Referência selecionada do portfólio">
+        <img [src]="portfolio.imagemUrl" [alt]="portfolio.titulo" />
+        <span>
+          <small>Referência do portfólio</small>
+          <strong>{{ portfolio.titulo }}</strong>
+          <span>{{ portfolio.artista }}</span>
+        </span>
+      </aside>
+    } @else if (flashSelecionada(); as flash) {
+      <aside class="booking-context card" aria-label="Flash tattoo selecionada">
+        <img [src]="flash.imagemUrl" [alt]="flash.titulo" />
+        <span>
+          <small>Flash tattoo selecionada</small>
+          <strong>{{ flash.titulo }}</strong>
+          <span>{{ flash.tamanho }}</span>
+        </span>
+      </aside>
+    }
+
     <div class="booking-panel">
       @switch (etapa()) {
         @case (0) {

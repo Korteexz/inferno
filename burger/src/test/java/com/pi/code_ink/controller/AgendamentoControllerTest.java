@@ -18,6 +18,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -33,6 +34,27 @@ class AgendamentoControllerTest {
                 .standaloneSetup(new AgendamentoController(agendamentoService))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
+    }
+
+    @Test
+    void deveListarAgendamentosDoUsuarioAutenticado() throws Exception {
+        when(agendamentoService.listarMeus("cliente.a@exemplo.com")).thenReturn(java.util.List.of(
+                AgendamentoResponse.builder()
+                        .id(1L)
+                        .cliente("Cliente A")
+                        .artista("Artista Teste")
+                        .data("30/08/2026")
+                        .horario("14:00")
+                        .status("Pendente")
+                        .build()
+        ));
+
+        mockMvc.perform(get("/api/agendamentos/meus")
+                        .principal(() -> "cliente.a@exemplo.com"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].cliente").value("Cliente A"));
+
+        verify(agendamentoService).listarMeus("cliente.a@exemplo.com");
     }
 
     @Test

@@ -2,8 +2,10 @@ package com.pi.code_ink.security;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pi.code_ink.entity.Agendamento;
 import com.pi.code_ink.entity.Usuario;
 import com.pi.code_ink.enums.Role;
+import com.pi.code_ink.repository.AgendamentoRepository;
 import com.pi.code_ink.repository.UsuarioRepository;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -50,6 +52,9 @@ class AuthSecurityIntegrationTest {
     private UsuarioRepository usuarioRepository;
 
     @Autowired
+    private AgendamentoRepository agendamentoRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Autowired
@@ -62,7 +67,75 @@ class AuthSecurityIntegrationTest {
         mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
                 .apply(springSecurity())
                 .build();
+        agendamentoRepository.deleteAll();
         usuarioRepository.deleteAll();
+    }
+
+    @Test
+    void deveListarSomenteOsAgendamentosDoClienteAutenticadoInclusiveAposNovoCadastro()
+            throws Exception {
+        criarUsuario(Role.CLIENTE, "Cliente A", "cliente.a@exemplo.com", "SenhaSegura123");
+        criarUsuario(Role.CLIENTE, "Cliente B", "cliente.b@exemplo.com", "SenhaSegura123");
+        criarUsuario(Role.CLIENTE, "Cliente Sem Agenda", "sem.agenda@exemplo.com", "SenhaSegura123");
+
+        agendamentoRepository.saveAll(java.util.List.of(
+                criarAgendamento("Cliente A", "Pendente"),
+                criarAgendamento("Cliente A", "Confirmado"),
+                criarAgendamento("Cliente A", "Cancelado"),
+                criarAgendamento("Cliente B", "Pendente")
+        ));
+
+        String tokenA = fazerLogin("cliente.a@exemplo.com", "SenhaSegura123");
+        String tokenB = fazerLogin("cliente.b@exemplo.com", "SenhaSegura123");
+        String tokenSemAgenda = fazerLogin("sem.agenda@exemplo.com", "SenhaSegura123");
+
+        String respostaA = mockMvc.perform(get("/api/agendamentos/meus")
+                        .header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        JsonNode agendamentosA = objectMapper.readTree(respostaA);
+        for (JsonNode agendamento : agendamentosA) {
+            assertEquals("Cliente A", agendamento.get("cliente").asText());
+        }
+        assertTrue(contemStatus(agendamentosA, "Pendente"));
+        assertTrue(contemStatus(agendamentosA, "Confirmado"));
+        assertTrue(contemStatus(agendamentosA, "Cancelado"));
+
+        mockMvc.perform(get("/api/agendamentos/meus")
+                        .header("Authorization", "Bearer " + tokenB))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].cliente").value("Cliente B"));
+
+        mockMvc.perform(get("/api/agendamentos/meus")
+                        .header("Authorization", "Bearer " + tokenSemAgenda))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        mockMvc.perform(post("/api/agendamentos")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "cliente": "Cliente A",
+                                  "artista": "Artista Novo",
+                                  "data": "31/08/2026",
+                                  "horario": "15:00",
+                                  "status": "Pendente",
+                                  "projeto": "Projeto Novo"
+                                }
+                                """))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/agendamentos/meus")
+                        .header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(4))
+                .andExpect(jsonPath("$[3].artista").value("Artista Novo"));
     }
 
     @ParameterizedTest
@@ -219,13 +292,37 @@ class AuthSecurityIntegrationTest {
     }
 
     private void criarUsuario(Role role, String email, String senha) {
+        criarUsuario(role, role.name() + " Teste", email, senha);
+    }
+
+    private void criarUsuario(Role role, String nome, String email, String senha) {
         usuarioRepository.save(Usuario.builder()
-                .nome(role.name() + " Teste")
+                .nome(nome)
                 .email(email)
                 .telefone("21999999999")
                 .senha(passwordEncoder.encode(senha))
                 .perfil(role)
                 .build());
+    }
+
+    private Agendamento criarAgendamento(String cliente, String status) {
+        return Agendamento.builder()
+                .cliente(cliente)
+                .artista("Artista Teste")
+                .data("30/08/2026")
+                .horario("14:00")
+                .status(status)
+                .projeto("Projeto Teste")
+                .build();
+    }
+
+    private boolean contemStatus(JsonNode agendamentos, String status) {
+        for (JsonNode agendamento : agendamentos) {
+            if (status.equals(agendamento.get("status").asText())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private String fazerLogin(String email, String senha) throws Exception {

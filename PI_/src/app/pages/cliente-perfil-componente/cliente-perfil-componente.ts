@@ -17,14 +17,9 @@ export class ClientePerfilComponente {
   private readonly agendamentoService = inject(AgendamentoService);
 
   protected readonly authService = inject(AuthService);
-  private readonly agendamentosApi = toSignal(
-    this.agendamentoService.listarResumos(),
+  protected readonly agendamentos = toSignal(
+    this.agendamentoService.listarMeus(),
     { initialValue: [] },
-  );
-  protected readonly agendamentos = computed(() =>
-    this.agendamentosApi().filter(
-      (item) => item.cliente === this.authService.usuarioAtual()?.nome,
-    ),
   );
   protected readonly favoritos = inject(CatalogoService).listarTrabalhosPortfolio().slice(0, 5);
   protected readonly totalAgendamentos = computed(() => this.agendamentos().length);

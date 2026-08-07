@@ -1,11 +1,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { HeaderComponent } from '../../shared/header-component/header-component';
 import { AgendamentoService } from '../../core/services/agendamento-service';
@@ -57,6 +59,7 @@ export class AgendamentoComponente implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private agendamentoSalvo = false;
   private salvandoAgendamento = false;
 
@@ -97,7 +100,12 @@ export class AgendamentoComponente implements OnInit {
   });
 
   ngOnInit(): void {
-    this.aplicarContexto(this.route.snapshot.queryParamMap);
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((queryParams) => {
+        this.reiniciarEstado();
+        this.aplicarContexto(queryParams);
+      });
   }
 
   protected podeAvancar(): boolean {
@@ -164,6 +172,16 @@ export class AgendamentoComponente implements OnInit {
   }
 
   protected novoAgendamento(): void {
+    this.reiniciarEstado();
+
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {},
+      replaceUrl: true,
+    });
+  }
+
+  private reiniciarEstado(): void {
     this.origem.set('generico');
     this.etapasDisponiveis.set([0, 1, 2, 3]);
     this.etapa.set(0);
@@ -177,12 +195,6 @@ export class AgendamentoComponente implements OnInit {
     this.agendamentoSalvo = false;
     this.salvandoAgendamento = false;
     this.erroAgendamento.set('');
-
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: {},
-      replaceUrl: true,
-    });
   }
 
   protected atualizarData(event: Event): void {

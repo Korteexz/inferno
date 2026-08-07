@@ -56,6 +56,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/cadastro", "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/portfolios/**", "/api/tatuadores/**").permitAll()
                         .requestMatchers("/api/admins/**", "/api/usuarios/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/agendamentos/meus").hasRole("CLIENTE")
                         .requestMatchers(HttpMethod.GET, "/api/agendamentos/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/agendamentos").hasRole("CLIENTE")
                         .requestMatchers(HttpMethod.PUT, "/api/agendamentos/**").hasRole("ADMIN")

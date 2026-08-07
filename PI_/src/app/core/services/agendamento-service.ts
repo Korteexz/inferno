@@ -29,6 +29,10 @@ export class AgendamentoService {
     return this.listar();
   }
 
+  listarMeus(): Observable<AgendamentoResumo[]> {
+    return this.http.get<AgendamentoResumo[]>(`${this.apiUrl}/meus`);
+  }
+
   listarResumosLocais(): readonly AgendamentoResumo[] {
     const idsPersonalizados = new Set(
       this.agendamentosPersonalizados.map((item) => item.id),

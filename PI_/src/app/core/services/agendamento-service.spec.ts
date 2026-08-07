@@ -69,6 +69,31 @@ describe('AgendamentoService', () => {
     ]);
   });
 
+  it('deve listar somente os agendamentos do cliente autenticado pela rota meus', () => {
+    let agendamentos: AgendamentoResumo[] | undefined;
+
+    service.listarMeus().subscribe((resultado) => {
+      agendamentos = resultado;
+    });
+
+    const request = httpTesting.expectOne(`${apiUrl}/meus`);
+    expect(request.request.method).toBe('GET');
+
+    request.flush([
+      {
+        id: 7,
+        cliente: 'Cliente A',
+        artista: 'Artista Teste',
+        data: '30/08/2026',
+        horario: '14:00',
+        status: 'Pendente',
+      },
+    ]);
+
+    expect(agendamentos).toHaveLength(1);
+    expect(agendamentos?.[0].cliente).toBe('Cliente A');
+  });
+
   it('deve cadastrar um agendamento real pela API', () => {
     let agendamentoCriado: AgendamentoResumo | undefined;
 
