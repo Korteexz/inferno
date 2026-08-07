@@ -3,6 +3,7 @@
 
 package com.pi.code_ink.entity;
 
+import com.pi.code_ink.enums.OrigemDecisaoAgendamento;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -29,4 +30,8 @@ public class Agendamento {
     private String horario;
     private String status;
     private String projeto;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "decidido_por", length = 20)
+    private OrigemDecisaoAgendamento decididoPor;
 }

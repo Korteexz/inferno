@@ -101,6 +101,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'tatuador/agendamentos',
+        title: 'Meus agendamentos | Code Ink',
+        canActivate: [tatuadorGuard],
+        loadComponent: () =>
+          import(
+            './pages/agendamentos-tatuador-componente/agendamentos-tatuador-componente'
+          ).then((m) => m.AgendamentosTatuadorComponente),
+      },
+      {
         path: 'dashboard',
         title: 'Dashboard | Code Ink',
         canActivate: [adminGuard],

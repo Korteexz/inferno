@@ -156,6 +156,53 @@ describe('AgendamentosAdminComponente', () => {
     expect(botaoConfirmar.disabled).toBe(false);
   });
 
+  it('deve permitir ao Admin somente cancelar uma confirmação feita pelo tatuador', () => {
+    const fixture = TestBed.createComponent(AgendamentosAdminComponente);
+    httpTesting.expectOne(apiUrl).flush([
+      {
+        id: 4,
+        cliente: 'Cliente A',
+        artista: 'Artista A',
+        data: '30/08/2026',
+        horario: '14:00',
+        status: 'Confirmado',
+        decididoPor: 'TATUADOR',
+      },
+    ]);
+    fixture.detectChanges();
+
+    const confirmar = fixture.nativeElement.querySelector(
+      '.action-button--confirm',
+    ) as HTMLButtonElement;
+    const cancelar = fixture.nativeElement.querySelector(
+      '.action-button--cancel',
+    ) as HTMLButtonElement;
+
+    expect(confirmar.disabled).toBe(true);
+    expect(cancelar.disabled).toBe(false);
+  });
+
+  it('não deve permitir nova ação após confirmação feita pelo Admin', () => {
+    const fixture = TestBed.createComponent(AgendamentosAdminComponente);
+    httpTesting.expectOne(apiUrl).flush([
+      {
+        id: 5,
+        cliente: 'Cliente A',
+        artista: 'Artista A',
+        data: '30/08/2026',
+        horario: '14:00',
+        status: 'Confirmado',
+        decididoPor: 'ADMIN',
+      },
+    ]);
+    fixture.detectChanges();
+
+    const botoes = Array.from(
+      fixture.nativeElement.querySelectorAll('.booking-actions button'),
+    ) as HTMLButtonElement[];
+    expect(botoes.every((botao) => botao.disabled)).toBe(true);
+  });
+
   afterEach(() => {
     httpTesting.verify();
     localStorage.clear();

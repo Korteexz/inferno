@@ -83,6 +83,16 @@ describe('TatuadorDashboardComponente', () => {
     expect(fixture.nativeElement.textContent).toContain('Nenhum agendamento encontrado.');
   });
 
+  it('deve direcionar Meus agendamentos para a rota exclusiva do tatuador', () => {
+    const fixture = TestBed.createComponent(TatuadorDashboardComponente);
+    fixture.detectChanges();
+    httpTesting.expectOne(agendaUrl).flush([]);
+    fixture.detectChanges();
+
+    const link = fixture.nativeElement.querySelector('.artist-nav a') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/tatuador/agendamentos');
+  });
+
   it('deve encerrar a sessão e voltar ao início', () => {
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);

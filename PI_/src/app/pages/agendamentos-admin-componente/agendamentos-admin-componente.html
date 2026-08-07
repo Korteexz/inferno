@@ -46,7 +46,7 @@
                 <button
                   type="button"
                   class="action-button action-button--confirm"
-                  [disabled]="agendamento.status !== 'Pendente' || estaAtualizando(agendamento.id)"
+                  [disabled]="!podeConfirmar(agendamento) || estaAtualizando(agendamento.id)"
                   (click)="atualizarStatus(agendamento.id, 'Confirmado')"
                 >
                   Confirmar
@@ -55,11 +55,7 @@
                 <button
                   type="button"
                   class="action-button action-button--cancel"
-                  [disabled]="
-                    agendamento.status === 'Cancelado' ||
-                    agendamento.status === 'Finalizado' ||
-                    estaAtualizando(agendamento.id)
-                  "
+                  [disabled]="!podeCancelar(agendamento) || estaAtualizando(agendamento.id)"
                   (click)="atualizarStatus(agendamento.id, 'Cancelado')"
                 >
                   Cancelar

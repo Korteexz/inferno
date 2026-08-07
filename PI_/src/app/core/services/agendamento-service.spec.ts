@@ -201,6 +201,30 @@ describe('AgendamentoService', () => {
     });
   });
 
+  it('deve atualizar o status pela rota exclusiva do tatuador', () => {
+    let agendamentoAtualizado: AgendamentoResumo | undefined;
+
+    service.atualizarStatusComoTatuador(8, 'Confirmado').subscribe((resultado) => {
+      agendamentoAtualizado = resultado;
+    });
+
+    const request = httpTesting.expectOne(`${apiUrl}/tatuador/8/status`);
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ status: 'Confirmado' });
+
+    request.flush({
+      id: 8,
+      cliente: 'Cliente A',
+      artista: 'Artista A',
+      data: '31/08/2026',
+      horario: '10:00',
+      status: 'Confirmado',
+      decididoPor: 'TATUADOR',
+    });
+
+    expect(agendamentoAtualizado?.decididoPor).toBe('TATUADOR');
+  });
+
   it('deve retornar lista local vazia quando não existem dados salvos', () => {
     const agendamentos = service.listarResumosLocais();
 

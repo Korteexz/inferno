@@ -111,6 +111,16 @@ export class AgendamentoService {
     );
   }
 
+  atualizarStatusComoTatuador(
+    id: number,
+    status: StatusAgendamento,
+  ): Observable<AgendamentoResumo> {
+    return this.http.patch<AgendamentoResumo>(
+      `${this.apiUrl}/tatuador/${id}/status`,
+      { status },
+    );
+  }
+
   buscarPorId(id: number): Observable<Agendamento> {
     return this.http.get<Agendamento>(
       `${this.apiUrl}/${id}`,

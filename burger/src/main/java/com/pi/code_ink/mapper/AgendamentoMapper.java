@@ -12,14 +12,12 @@ import org.springframework.stereotype.Component;
 public class AgendamentoMapper {
 
     public Agendamento toEntity(AgendamentoRequest request) {
-        String status = request.getStatus();
-
         return Agendamento.builder()
                 .cliente(request.getCliente())
                 .artista(request.getArtista())
                 .data(request.getData())
                 .horario(request.getHorario())
-                .status(status == null || status.isBlank() ? "Pendente" : status)
+                .status("Pendente")
                 .projeto(request.getProjeto())
                 .build();
     }
@@ -33,6 +31,7 @@ public class AgendamentoMapper {
                 .horario(entity.getHorario())
                 .status(entity.getStatus())
                 .projeto(entity.getProjeto())
+                .decididoPor(entity.getDecididoPor())
                 .build();
     }
 }

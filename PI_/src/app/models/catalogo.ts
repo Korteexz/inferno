@@ -28,6 +28,7 @@ export interface FlashTattoo {
 }
 
 export type StatusAgendamento = 'Confirmado' | 'Pendente' | 'Finalizado' | 'Cancelado';
+export type OrigemDecisaoAgendamento = 'ADMIN' | 'TATUADOR';
 
 export interface AgendamentoResumo {
   id: number;
@@ -37,6 +38,7 @@ export interface AgendamentoResumo {
   horario: string;
   status: StatusAgendamento;
   projeto?: string;
+  decididoPor?: OrigemDecisaoAgendamento | null;
 }
 
 export interface NovoAgendamentoPayload {

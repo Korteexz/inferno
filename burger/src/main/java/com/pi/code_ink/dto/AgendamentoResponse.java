@@ -3,6 +3,7 @@
 
 package com.pi.code_ink.dto;
 
+import com.pi.code_ink.enums.OrigemDecisaoAgendamento;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -22,4 +23,5 @@ public class AgendamentoResponse {
     private String horario;
     private String status;
     private String projeto;
+    private OrigemDecisaoAgendamento decididoPor;
 }

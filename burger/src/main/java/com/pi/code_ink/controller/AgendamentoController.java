@@ -60,6 +60,17 @@ public class AgendamentoController {
         return ResponseEntity.ok(agendamentoService.atualizarStatus(id, request));
     }
 
+    @PatchMapping("/tatuador/{id}/status")
+    public ResponseEntity<AgendamentoResponse> atualizarStatusComoTatuador(
+            @PathVariable Long id,
+            @Valid @RequestBody AtualizarStatusAgendamentoRequest request,
+            Principal principal
+    ) {
+        return ResponseEntity.ok(
+                agendamentoService.atualizarStatusComoTatuador(id, request, principal.getName())
+        );
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deletar(@PathVariable Long id) {
         agendamentoService.deletar(id);

@@ -60,6 +60,17 @@ export class AgendamentosAdminComponente {
     return this.idsAtualizando().includes(id);
   }
 
+  protected podeConfirmar(agendamento: AgendamentoResumo): boolean {
+    return agendamento.status === 'Pendente';
+  }
+
+  protected podeCancelar(agendamento: AgendamentoResumo): boolean {
+    return (
+      agendamento.status === 'Pendente' ||
+      (agendamento.status === 'Confirmado' && agendamento.decididoPor === 'TATUADOR')
+    );
+  }
+
   private finalizarAtualizacao(id: number): void {
     this.idsAtualizandoState.update((ids) =>
       ids.filter((itemId) => itemId !== id),
