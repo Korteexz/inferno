@@ -25,6 +25,11 @@ public class UsuarioController {
         return ResponseEntity.ok(usuarioService.listarTodos());
     }
 
+    @PatchMapping("/{id}/tatuador")
+    public ResponseEntity<UsuarioResponse> promoverParaTatuador(@PathVariable Long id) {
+        return ResponseEntity.ok(usuarioService.promoverParaTatuador(id));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<UsuarioResponse> buscarPorId(@PathVariable Long id) {
         return ResponseEntity.ok(usuarioService.buscarPorId(id));

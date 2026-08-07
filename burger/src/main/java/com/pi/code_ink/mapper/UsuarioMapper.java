@@ -16,6 +16,11 @@ public class UsuarioMapper {
     }
 
     public UsuarioResponse toResponse(Usuario entity) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        return UsuarioResponse.builder()
+                .id(entity.getId())
+                .nome(entity.getNome())
+                .email(entity.getEmail())
+                .perfil(entity.getPerfil())
+                .build();
     }
 }

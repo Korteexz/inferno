@@ -1,0 +1,64 @@
+<section class="admin-users">
+  <a class="back-link" routerLink="/dashboard">← Voltar ao dashboard</a>
+
+  <header class="admin-users__header">
+    <p>Área administrativa</p>
+    <h1>Gerenciar usuários</h1>
+    <span>{{ usuarios().length }} usuários cadastrados</span>
+  </header>
+
+  @if (mensagemErro()) {
+    <p class="admin-users__error" role="alert">{{ mensagemErro() }}</p>
+  }
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Nome</th>
+          <th scope="col">Email</th>
+          <th scope="col">Perfil</th>
+          <th scope="col">Ação</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (usuario of usuarios(); track usuario.id) {
+          <tr>
+            <td>{{ usuario.nome }}</td>
+            <td>{{ usuario.email }}</td>
+            <td>
+              <span
+                class="role"
+                [class.role--client]="usuario.perfil === 'CLIENTE'"
+                [class.role--artist]="usuario.perfil === 'TATUADOR'"
+                [class.role--admin]="usuario.perfil === 'ADMIN'"
+              >
+                {{ rotuloPerfil(usuario.perfil) }}
+              </span>
+            </td>
+            <td>
+              @if (usuario.perfil === 'CLIENTE') {
+                <button
+                  type="button"
+                  class="promote-button"
+                  [disabled]="estaAtualizando(usuario.id)"
+                  (click)="promoverParaTatuador(usuario)"
+                >
+                  {{ estaAtualizando(usuario.id) ? 'Atualizando...' : 'Tornar tatuador' }}
+                </button>
+              } @else if (usuario.perfil === 'TATUADOR') {
+                <span class="role-state">Já é tatuador</span>
+              } @else {
+                <span class="role-state">Administrador</span>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="4">Nenhum usuário encontrado.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

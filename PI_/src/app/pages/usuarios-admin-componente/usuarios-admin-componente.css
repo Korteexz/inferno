@@ -1,0 +1,118 @@
+.admin-users {
+  width: min(calc(100% - 2.5rem), var(--container));
+  margin-inline: auto;
+  padding-block: clamp(2.5rem, 6vw, 5rem);
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 2rem;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.admin-users__header {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+}
+
+.admin-users__header p,
+.admin-users__header h1,
+.admin-users__header span {
+  margin: 0;
+}
+
+.admin-users__header p {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.admin-users__header h1 {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+}
+
+.admin-users__header span,
+.admin-users__error,
+.role-state {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.admin-users__error {
+  margin-bottom: 1rem;
+  color: #ef8b8b;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+}
+
+table {
+  width: 100%;
+  min-width: 42rem;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+
+th,
+td {
+  padding: 1rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+th {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.role {
+  display: inline-block;
+  border: 1px solid var(--border);
+  padding: 0.35rem 0.55rem;
+  font-size: 0.65rem;
+}
+
+.role--client {
+  color: var(--text-secondary);
+}
+
+.role--artist {
+  border-color: rgb(80 210 130 / 0.45);
+  color: #72d89a;
+}
+
+.role--admin {
+  border-color: rgb(165 140 235 / 0.45);
+  color: #b9a3f5;
+}
+
+.promote-button {
+  min-height: 2.15rem;
+  border: 1px solid rgb(80 210 130 / 0.45);
+  background: transparent;
+  color: #72d89a;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.67rem;
+  font-weight: 600;
+}
+
+.promote-button:not(:disabled):hover {
+  border-color: #72d89a;
+  background: rgb(80 210 130 / 0.12);
+}
+
+.promote-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

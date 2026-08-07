@@ -3,6 +3,7 @@
 
 package com.pi.code_ink.dto;
 
+import com.pi.code_ink.enums.Role;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -19,4 +20,6 @@ public class UsuarioResponse {
     private String nome;
 
     private String email;
+
+    private Role perfil;
 }

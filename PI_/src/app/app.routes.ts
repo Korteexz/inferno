@@ -111,6 +111,16 @@ export const routes: Routes = [
       },
 
       {
+        path: 'dashboard/usuarios',
+        title: 'Gerenciar usuários | Code Ink',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./pages/usuarios-admin-componente/usuarios-admin-componente').then(
+            (m) => m.UsuariosAdminComponente,
+          ),
+      },
+
+      {
         path: '**',
         title: 'Página não encontrada | Code Ink',
         loadComponent: () =>
