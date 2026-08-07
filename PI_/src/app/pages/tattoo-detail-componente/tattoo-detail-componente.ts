@@ -2,15 +2,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
-  signal
+  signal,
 } from '@angular/core';
-
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { EMPTY, forkJoin, map, of, switchMap } from 'rxjs';
 
 import { CatalogoService } from '../../core/services/catalogo-service';
+import type { ArtistaCatalogo, TrabalhoPortfolio } from '../../models/catalogo';
 
 @Component({
   selector: 'app-tattoo-detail-componente',
@@ -20,62 +21,69 @@ import { CatalogoService } from '../../core/services/catalogo-service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TattooDetailComponente {
-
   private readonly route = inject(ActivatedRoute);
-
   private readonly catalogoService = inject(CatalogoService);
-
-  private readonly trabalhos =
-    this.catalogoService.listarTrabalhosPortfolio();
-  
-  private readonly artistas = this.catalogoService.listarArtistas();
-
-  private readonly id = toSignal(
-    this.route.paramMap.pipe(
-      map((params) => Number(params.get('id')))
-    ),
-    {
-      initialValue: 1
-    }
-  );
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly favorito = signal(false);
-
-  protected readonly trabalho = computed(() =>
-    this.catalogoService.buscarTrabalhoPortfolioPorId(
-      this.id()
-    ) ?? this.trabalhos[0]
-  );
-
-  protected readonly artista = computed(() => {
-    const trabalhoAtual = this.trabalho();
-
-    return (
-      this.artistas.find(
-        (artista) => artista.nome === trabalhoAtual.artista
-      ) ?? this.artistas[0]
-    );
-  });
+  protected readonly trabalho = signal<TrabalhoPortfolio | null>(null);
+  protected readonly artista = signal<ArtistaCatalogo | null>(null);
+  protected readonly trabalhosDoArtista = signal<readonly TrabalhoPortfolio[]>([]);
+  protected readonly carregando = signal(true);
+  protected readonly mensagemErro = signal('');
 
   protected readonly indiceAtual = computed(() =>
-    this.trabalhos.findIndex(
-      (item) => item.id === this.trabalho().id
-    )
+    this.trabalhosDoArtista().findIndex((item) => item.id === this.trabalho()?.id),
   );
-
   protected readonly anterior = computed(() =>
-    this.trabalhos[this.indiceAtual() - 1]
+    this.trabalhosDoArtista()[this.indiceAtual() - 1],
   );
-
   protected readonly proximo = computed(() =>
-    this.trabalhos[this.indiceAtual() + 1]
+    this.trabalhosDoArtista()[this.indiceAtual() + 1],
+  );
+  protected readonly semelhantes = computed(() =>
+    this.trabalhosDoArtista()
+      .filter((item) => item.id !== this.trabalho()?.id)
+      .slice(0, 4),
   );
 
-  protected readonly semelhantes = computed(() =>
-    this.trabalhos
-      .filter(
-        (item) => item.id !== this.trabalho().id
+  constructor() {
+    this.route.paramMap
+      .pipe(
+        map((params) => Number(params.get('id'))),
+        switchMap((id) => {
+          this.carregando.set(true);
+          this.mensagemErro.set('');
+
+          if (!Number.isSafeInteger(id) || id <= 0) {
+            this.mensagemErro.set('Trabalho não encontrado.');
+            this.carregando.set(false);
+            return EMPTY;
+          }
+
+          return this.catalogoService.buscarTrabalhoPortfolioPorId(id).pipe(
+            switchMap((trabalho) =>
+              forkJoin({
+                trabalho: of(trabalho),
+                artista: this.catalogoService.buscarArtistaPorId(trabalho.tatuadorId),
+                trabalhos: this.catalogoService.listarTrabalhosDoArtista(trabalho.tatuadorId),
+              }),
+            ),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
       )
-      .slice(0, 4)
-  );
+      .subscribe({
+        next: ({ trabalho, artista, trabalhos }) => {
+          this.trabalho.set(trabalho);
+          this.artista.set(artista);
+          this.trabalhosDoArtista.set(trabalhos);
+          this.carregando.set(false);
+        },
+        error: () => {
+          this.mensagemErro.set('Não foi possível carregar este trabalho.');
+          this.carregando.set(false);
+        },
+      });
+  }
 }

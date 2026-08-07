@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { AgendamentoService } from '../../core/services/agendamento-service';
+import { AdminService, type AdminEstatisticas } from '../../core/services/admin-service';
 import { AuthService } from '../../core/services/auth-service';
 
 @Component({
@@ -13,40 +14,58 @@ import { AuthService } from '../../core/services/auth-service';
 })
 export class DashboardComponente {
   private readonly agendamentoService = inject(AgendamentoService);
+  private readonly adminService = inject(AdminService);
 
   protected readonly agendamentos = toSignal(
     this.agendamentoService.listarResumos(),
     { initialValue: [] },
   );
 
-  private readonly totalPendentes = computed(
-    () => this.agendamentos().filter((item) => item.status === 'Pendente').length,
-  );
+  private readonly estatisticasState = signal<AdminEstatisticas | null>(null);
+  protected readonly carregandoEstatisticas = signal(true);
+  protected readonly erroEstatisticas = signal('');
+  protected readonly indicadores = computed(() => {
+    const estatisticas = this.estatisticasState();
+    if (!estatisticas) return [];
 
-  private readonly totalConfirmados = computed(
-    () => this.agendamentos().filter((item) => item.status === 'Confirmado').length,
-  );
-
-  private readonly totalClientes = computed(
-    () => new Set(this.agendamentos().map((item) => item.cliente)).size,
-  );
-
-  protected readonly indicadores = computed(() => [
-    {
-      rotulo: 'Agendamentos',
-      valor: String(this.agendamentos().length),
-      detalhe: `${this.totalConfirmados()} confirmados, ${this.totalPendentes()} pendentes`,
-    },
-    {
-      rotulo: 'Clientes',
-      valor: String(this.totalClientes()),
-      detalhe: 'clientes com agendamento',
-    },
-    { rotulo: 'Tatuagens', valor: '18', detalhe: 'este mês' },
-    { rotulo: 'Avaliações', valor: '35', detalhe: '4,8 de média' },
-  ] as const);
-  private readonly authService = inject(AuthService);
+    return [
+      {
+        rotulo: 'Agendamentos',
+        valor: String(estatisticas.totalAgendamentos),
+        detalhe: `${estatisticas.totalConfirmados} confirmados, ${estatisticas.totalPendentes} pendentes`,
+      },
+      {
+        rotulo: 'Clientes',
+        valor: String(estatisticas.totalClientes),
+        detalhe: 'clientes cadastrados',
+      },
+      {
+        rotulo: 'Tatuadores',
+        valor: String(estatisticas.totalTatuadores),
+        detalhe: 'perfis ativos',
+      },
+      {
+        rotulo: 'Confirmados',
+        valor: String(estatisticas.totalConfirmados),
+        detalhe: 'agendamentos confirmados',
+      },
+    ] as const;
+  });
+  protected readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+
+  constructor() {
+    this.adminService.obterEstatisticas().subscribe({
+      next: (estatisticas) => {
+        this.estatisticasState.set(estatisticas);
+        this.carregandoEstatisticas.set(false);
+      },
+      error: () => {
+        this.erroEstatisticas.set('Não foi possível carregar os indicadores.');
+        this.carregandoEstatisticas.set(false);
+      },
+    });
+  }
 
   protected sair(): void {
     this.authService.logout();

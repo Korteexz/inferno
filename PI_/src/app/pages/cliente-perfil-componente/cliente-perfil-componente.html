@@ -20,8 +20,9 @@
           <strong>{{ totalAgendamentos() }}</strong
           ><span>Agendamentos</span>
         </article>
-        <article class="card"><strong>5</strong><span>Inspirações salvas</span></article>
-        <article class="card"><strong>2</strong><span>Avaliações</span></article>
+        <article class="card">
+          <strong>{{ favoritos.length }}</strong><span>Favoritos</span>
+        </article>
       </div>
       <section class="panel card">
         <h2>Informações pessoais</h2>
@@ -36,11 +37,7 @@
           </div>
           <div>
             <dt>Telefone</dt>
-            <dd>(21) 99999-9999</dd>
-          </div>
-          <div>
-            <dt>Data de nascimento</dt>
-            <dd>15/05/1995</dd>
+            <dd>{{ authService.usuarioAtual()?.telefone || 'Não informado' }}</dd>
           </div>
         </dl>
         <button class="button button--small button--outline" type="button">
@@ -81,6 +78,8 @@
             <a [routerLink]="['/portfolio', item.id]"
               ><img [src]="item.imagemUrl" [alt]="item.titulo"
             /></a>
+          } @empty {
+            <p>Nenhum favorito salvo.</p>
           }
         </div>
       </section>

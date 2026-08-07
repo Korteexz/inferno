@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { CatalogoService } from '../../core/services/catalogo-service';
 import { HeaderComponent } from '../../shared/header-component/header-component';
 import { TattooCardComponent } from '../../shared/tattoo-card-component/tattoo-card-component';
+import type { TrabalhoPortfolio } from '../../models/catalogo';
 
 @Component({
   selector: 'app-portfolio-componente',
@@ -13,13 +14,23 @@ import { TattooCardComponent } from '../../shared/tattoo-card-component/tattoo-c
 export class PortfolioComponente {
   private readonly catalogoService = inject(CatalogoService);
 
-  protected readonly estilos = this.catalogoService.listarEstilosPortfolio();
+  protected readonly trabalhos = signal<readonly TrabalhoPortfolio[]>([]);
+  protected readonly carregando = signal(true);
+  protected readonly mensagemErro = signal('');
+  protected readonly estilos = computed(() => [
+    'Todos',
+    ...new Set(
+      this.trabalhos()
+        .map((trabalho) => trabalho.estilo)
+        .filter((estilo): estilo is string => Boolean(estilo)),
+    ),
+  ]);
   protected readonly estiloAtivo = signal('Todos');
   protected readonly busca = signal('');
 
   protected readonly trabalhosFiltrados = computed(() => {
     const termo = this.busca().trim().toLocaleLowerCase('pt-BR');
-    return this.catalogoService.listarTrabalhosPortfolio().filter((trabalho) => {
+    return this.trabalhos().filter((trabalho) => {
       const correspondeEstilo =
         this.estiloAtivo() === 'Todos' || trabalho.estilo === this.estiloAtivo();
       const correspondeBusca =
@@ -31,5 +42,18 @@ export class PortfolioComponente {
 
   protected atualizarBusca(event: Event): void {
     this.busca.set((event.target as HTMLInputElement).value);
+  }
+
+  constructor() {
+    this.catalogoService.listarTrabalhosPortfolio().subscribe({
+      next: (trabalhos) => {
+        this.trabalhos.set(trabalhos);
+        this.carregando.set(false);
+      },
+      error: () => {
+        this.mensagemErro.set('Não foi possível carregar o portfólio.');
+        this.carregando.set(false);
+      },
+    });
   }
 }

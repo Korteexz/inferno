@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { AgendamentoService } from '../../core/services/agendamento-service';
 import { AuthService } from '../../core/services/auth-service';
-import { CatalogoService } from '../../core/services/catalogo-service';
+import type { TrabalhoPortfolio } from '../../models/catalogo';
 
 @Component({
   selector: 'app-cliente-perfil-componente',
@@ -21,7 +21,7 @@ export class ClientePerfilComponente {
     this.agendamentoService.listarMeus(),
     { initialValue: [] },
   );
-  protected readonly favoritos = inject(CatalogoService).listarTrabalhosPortfolio().slice(0, 5);
+  protected readonly favoritos: readonly TrabalhoPortfolio[] = [];
   protected readonly totalAgendamentos = computed(() => this.agendamentos().length);
 
   protected sair(): void {

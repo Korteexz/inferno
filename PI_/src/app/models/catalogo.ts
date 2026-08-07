@@ -1,28 +1,22 @@
 export interface ArtistaCatalogo {
   id: number;
   nome: string;
-  especialidade: string;
-  cidade: string;
-  avaliacao: number;
-  totalAvaliacoes: number;
-  anosExperiencia: number;
-  tatuagensRealizadas: number;
-  clientesAtendidos: number;
-  fotoUrl: string;
-  biografia: string;
-  trabalhos: readonly string[];
+  estilo: string | null;
+  biografia: string | null;
+  totalTrabalhos: number;
+  totalClientes: number;
+  totalAgendamentos: number;
 }
 
 export interface TrabalhoPortfolio {
   id: number;
+  tatuadorId: number;
   titulo: string;
   artista: string;
-  estilo: string;
+  estilo: string | null;
   imagemUrl: string;
   descricao: string;
-  duracao: string;
-  sessoes: number;
-  local: string;
+  dataPublicacao: string;
 }
 
 export interface FlashTattoo {
@@ -59,12 +53,4 @@ export interface UltimoAgendamentoResumo {
   data: string;
   horario: string;
   projeto: string;
-}
-
-export interface AvaliacaoArtista {
-  id: number;
-  autor: string;
-  data: string;
-  nota: number;
-  comentario: string;
 }

@@ -5,7 +5,11 @@ package com.pi.code_ink.service;
 
 import com.pi.code_ink.dto.AdminRequest;
 import com.pi.code_ink.dto.AdminResponse;
+import com.pi.code_ink.dto.AdminEstatisticasResponse;
+import com.pi.code_ink.enums.Role;
+import com.pi.code_ink.repository.AgendamentoRepository;
 import com.pi.code_ink.repository.AdminRepository;
+import com.pi.code_ink.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -16,6 +20,18 @@ import java.util.List;
 public class AdminService {
 
     private final AdminRepository adminRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final AgendamentoRepository agendamentoRepository;
+
+    public AdminEstatisticasResponse obterEstatisticas() {
+        return AdminEstatisticasResponse.builder()
+                .totalClientes(usuarioRepository.countByPerfil(Role.CLIENTE))
+                .totalTatuadores(usuarioRepository.countByPerfil(Role.TATUADOR))
+                .totalAgendamentos(agendamentoRepository.count())
+                .totalPendentes(agendamentoRepository.countByStatusIgnoreCase("Pendente"))
+                .totalConfirmados(agendamentoRepository.countByStatusIgnoreCase("Confirmado"))
+                .build();
+    }
 
     public List<AdminResponse> listarTodos() {
         throw new UnsupportedOperationException("Not implemented yet");

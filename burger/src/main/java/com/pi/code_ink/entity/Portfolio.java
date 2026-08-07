@@ -10,6 +10,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDate;
+
 @Entity
 @Table(name = "portfolios")
 @Getter
@@ -23,5 +25,19 @@ public class Portfolio {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // TODO: adicionar os demais atributos conforme as regras de negocio
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tatuador_usuario_id")
+    private Usuario tatuador;
+
+    @Column(length = 150)
+    private String titulo;
+
+    @Column(name = "imagem_url", length = 500)
+    private String imagemUrl;
+
+    @Column(length = 2000)
+    private String descricao;
+
+    @Column(name = "data_publicacao")
+    private LocalDate dataPublicacao;
 }

@@ -1,29 +1,25 @@
-import { Injectable } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
 
-import {
-  ARTISTAS,
-  AVALIACOES_ARTISTA,
-  FLASH_TATTOOS,
-  TRABALHOS_PORTFOLIO,
-} from '../data/catalogo.mock';
-
-import {
-  ArtistaCatalogo,
-  AvaliacaoArtista,
-  FlashTattoo,
-  TrabalhoPortfolio,
-} from '../../models/catalogo';
+import { environment } from '../../../environments/environment';
+import { ArtistaCatalogo, FlashTattoo, TrabalhoPortfolio } from '../../models/catalogo';
+import { FLASH_TATTOOS } from '../data/flash-tattoos.mock';
 
 @Injectable({
   providedIn: 'root'
 })
 export class CatalogoService {
-  listar() {
-    throw new Error('Method not implemented.');
+  private readonly http = inject(HttpClient);
+  private readonly tatuadoresUrl = `${environment.apiBaseUrl}/api/tatuadores`;
+  private readonly portfoliosUrl = `${environment.apiBaseUrl}/api/portfolios`;
+
+  listarArtistas(): Observable<ArtistaCatalogo[]> {
+    return this.http.get<ArtistaCatalogo[]>(this.tatuadoresUrl);
   }
 
-  listarArtistas(): readonly ArtistaCatalogo[] {
-    return ARTISTAS;
+  buscarArtistaPorId(id: number): Observable<ArtistaCatalogo> {
+    return this.http.get<ArtistaCatalogo>(`${this.tatuadoresUrl}/${id}`);
   }
 
   listarFlashTattoos(): readonly FlashTattoo[] {
@@ -34,30 +30,16 @@ export class CatalogoService {
     return ['Todos', 'Pequeno', 'Médio', 'Grande'];
   }
 
-  listarTrabalhosPortfolio(): readonly TrabalhoPortfolio[] {
-    return TRABALHOS_PORTFOLIO;
+  listarTrabalhosPortfolio(): Observable<TrabalhoPortfolio[]> {
+    return this.http.get<TrabalhoPortfolio[]>(this.portfoliosUrl);
   }
 
-  listarAvaliacoesArtista(): readonly AvaliacaoArtista[] {
-    return AVALIACOES_ARTISTA;
+  listarTrabalhosDoArtista(tatuadorId: number): Observable<TrabalhoPortfolio[]> {
+    const params = new HttpParams().set('tatuadorId', tatuadorId);
+    return this.http.get<TrabalhoPortfolio[]>(this.portfoliosUrl, { params });
   }
 
-  buscarTrabalhoPortfolioPorId(
-    id: number
-  ): TrabalhoPortfolio | undefined {
-    return TRABALHOS_PORTFOLIO.find(
-      (trabalho) => trabalho.id === id
-    );
-  }
-
-  listarEstilosPortfolio(): readonly string[] {
-    return [
-      'Todos',
-      ...new Set(
-        TRABALHOS_PORTFOLIO.map(
-          (trabalho) => trabalho.estilo
-        )
-      )
-    ];
+  buscarTrabalhoPortfolioPorId(id: number): Observable<TrabalhoPortfolio> {
+    return this.http.get<TrabalhoPortfolio>(`${this.portfoliosUrl}/${id}`);
   }
 }

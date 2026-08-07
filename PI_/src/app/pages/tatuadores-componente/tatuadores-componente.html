@@ -5,10 +5,18 @@
       descricao="Conheça os artistas que vão transformar sua ideia em arte."
       etiqueta="Equipe"
     />
-    <div class="artist-grid">
-      @for (artista of artistas; track artista.id) {
-        <app-artist-card [artista]="artista" />
-      }
-    </div>
+    @if (mensagemErro()) {
+      <p role="alert">{{ mensagemErro() }}</p>
+    } @else if (carregando()) {
+      <p>Carregando tatuadores...</p>
+    } @else if (artistas().length) {
+      <div class="artist-grid">
+        @for (artista of artistas(); track artista.id) {
+          <app-artist-card [artista]="artista" />
+        }
+      </div>
+    } @else {
+      <p>Nenhum tatuador cadastrado ainda.</p>
+    }
   </div>
 </section>

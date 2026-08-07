@@ -4,9 +4,24 @@
 package com.pi.code_ink.repository;
 
 import com.pi.code_ink.entity.Portfolio;
+import com.pi.code_ink.enums.Role;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+import java.util.Optional;
+
 @Repository
 public interface PortfolioRepository extends JpaRepository<Portfolio, Long> {
+
+    List<Portfolio> findAllByTatuadorPerfilOrderByDataPublicacaoDescIdDesc(Role perfil);
+
+    List<Portfolio> findAllByTatuadorIdAndTatuadorPerfilOrderByDataPublicacaoDescIdDesc(
+            Long tatuadorId,
+            Role perfil
+    );
+
+    Optional<Portfolio> findByIdAndTatuadorPerfil(Long id, Role perfil);
+
+    long countByTatuadorId(Long tatuadorId);
 }

@@ -1,10 +1,9 @@
-import { Usuario } from './usuario';
-
-export interface Tatuador extends Usuario {
-  especialidade: string;
-  biografia?: string;
-  anosExperiencia?: number;
-  fotoPerfil?: string;
-  instagram?: string;
-  disponivel?: boolean;
+export interface Tatuador {
+  id: number;
+  nome: string;
+  estilo: string | null;
+  biografia: string | null;
+  totalTrabalhos: number;
+  totalClientes: number;
+  totalAgendamentos: number;
 }

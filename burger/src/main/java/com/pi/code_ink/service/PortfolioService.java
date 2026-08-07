@@ -5,7 +5,13 @@ package com.pi.code_ink.service;
 
 import com.pi.code_ink.dto.PortfolioRequest;
 import com.pi.code_ink.dto.PortfolioResponse;
+import com.pi.code_ink.entity.Portfolio;
+import com.pi.code_ink.entity.Tatuador;
+import com.pi.code_ink.enums.Role;
+import com.pi.code_ink.exception.NotFoundException;
+import com.pi.code_ink.mapper.PortfolioMapper;
 import com.pi.code_ink.repository.PortfolioRepository;
+import com.pi.code_ink.repository.TatuadorRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -16,13 +22,31 @@ import java.util.List;
 public class PortfolioService {
 
     private final PortfolioRepository portfolioRepository;
+    private final TatuadorRepository tatuadorRepository;
+    private final PortfolioMapper portfolioMapper;
 
     public List<PortfolioResponse> listarTodos() {
-        throw new UnsupportedOperationException("Not implemented yet");
+        return portfolioRepository.findAllByTatuadorPerfilOrderByDataPublicacaoDescIdDesc(Role.TATUADOR)
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
     public PortfolioResponse buscarPorId(Long id) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        Portfolio portfolio = portfolioRepository.findByIdAndTatuadorPerfil(id, Role.TATUADOR)
+                .orElseThrow(() -> new NotFoundException("Portfolio nao encontrado com o id: " + id));
+        return toResponse(portfolio);
+    }
+
+    public List<PortfolioResponse> listarPorTatuador(Long tatuadorId) {
+        return portfolioRepository
+                .findAllByTatuadorIdAndTatuadorPerfilOrderByDataPublicacaoDescIdDesc(
+                        tatuadorId,
+                        Role.TATUADOR
+                )
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
     public PortfolioResponse criar(PortfolioRequest request) {
@@ -35,5 +59,12 @@ public class PortfolioService {
 
     public void deletar(Long id) {
         throw new UnsupportedOperationException("Not implemented yet");
+    }
+
+    private PortfolioResponse toResponse(Portfolio portfolio) {
+        String estilo = tatuadorRepository.findByUsuarioId(portfolio.getTatuador().getId())
+                .map(Tatuador::getEstilo)
+                .orElse(null);
+        return portfolioMapper.toResponse(portfolio, estilo);
     }
 }

@@ -43,11 +43,19 @@
       </div>
       <a class="text-link" routerLink="/portfolio">Ver portfólio completo →</a>
     </div>
-    <div class="tattoo-grid tattoo-grid--four">
-      @for (trabalho of trabalhosRecentes; track trabalho.id) {
-        <app-tattoo-card [trabalho]="trabalho" />
-      }
-    </div>
+    @if (erroPortfolio()) {
+      <p role="alert">{{ erroPortfolio() }}</p>
+    } @else if (carregandoPortfolio()) {
+      <p>Carregando trabalhos...</p>
+    } @else if (trabalhosRecentes().length) {
+      <div class="tattoo-grid tattoo-grid--four">
+        @for (trabalho of trabalhosRecentes(); track trabalho.id) {
+          <app-tattoo-card [trabalho]="trabalho" />
+        }
+      </div>
+    } @else {
+      <p>Nenhum trabalho publicado ainda.</p>
+    }
   </div>
 </section>
 

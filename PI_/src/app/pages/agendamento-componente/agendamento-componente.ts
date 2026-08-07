@@ -9,11 +9,13 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
+import { combineLatest, forkJoin } from 'rxjs';
 import { HeaderComponent } from '../../shared/header-component/header-component';
 import { AgendamentoService } from '../../core/services/agendamento-service';
 import { AuthService } from '../../core/services/auth-service';
 import { CatalogoService } from '../../core/services/catalogo-service';
 import type {
+  ArtistaCatalogo,
   FlashTattoo,
   NovoAgendamentoPayload,
   TrabalhoPortfolio,
@@ -63,9 +65,11 @@ export class AgendamentoComponente implements OnInit {
   private agendamentoSalvo = false;
   private salvandoAgendamento = false;
 
-  protected readonly artistas = this.catalogoService.listarArtistas();
-  protected readonly trabalhosPortfolio = this.catalogoService.listarTrabalhosPortfolio();
+  protected readonly artistas = signal<readonly ArtistaCatalogo[]>([]);
+  protected readonly trabalhosPortfolio = signal<readonly TrabalhoPortfolio[]>([]);
   protected readonly flashTattoos = this.catalogoService.listarFlashTattoos();
+  protected readonly carregandoCatalogo = signal(true);
+  protected readonly erroCatalogo = signal('');
 
   protected readonly origem = signal<OrigemAgendamento>('generico');
   protected readonly etapasDisponiveis = signal<readonly EtapaAgendamento[]>([0, 1, 2, 3]);
@@ -80,7 +84,7 @@ export class AgendamentoComponente implements OnInit {
   protected readonly erroAgendamento = signal('');
   protected readonly dataMinima = new Date().toISOString().slice(0, 10);
   protected readonly artistaSelecionado = computed(() =>
-    this.artistas.find((artista) => artista.id === this.artistaId()),
+    this.artistas().find((artista) => artista.id === this.artistaId()),
   );
   protected readonly etapasVisiveis = computed<readonly EtapaVisivel[]>(() =>
     this.etapasDisponiveis().map((id) => ({ id, nome: this.nomesEtapas[id] })),
@@ -100,11 +104,26 @@ export class AgendamentoComponente implements OnInit {
   });
 
   ngOnInit(): void {
-    this.route.queryParamMap
+    combineLatest([
+      this.route.queryParamMap,
+      forkJoin({
+        artistas: this.catalogoService.listarArtistas(),
+        trabalhos: this.catalogoService.listarTrabalhosPortfolio(),
+      }),
+    ])
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((queryParams) => {
-        this.reiniciarEstado();
-        this.aplicarContexto(queryParams);
+      .subscribe({
+        next: ([queryParams, catalogo]) => {
+          this.artistas.set(catalogo.artistas);
+          this.trabalhosPortfolio.set(catalogo.trabalhos);
+          this.carregandoCatalogo.set(false);
+          this.reiniciarEstado();
+          this.aplicarContexto(queryParams);
+        },
+        error: () => {
+          this.erroCatalogo.set('Não foi possível carregar tatuadores e portfólios.');
+          this.carregandoCatalogo.set(false);
+        },
       });
   }
 
@@ -226,7 +245,7 @@ export class AgendamentoComponente implements OnInit {
   private aplicarContextoPortfolio(queryParams: ParamMap): void {
     const portfolioId = this.lerId(queryParams.get('portfolioId'));
     const tatuadorId = this.lerId(queryParams.get('tatuadorId'));
-    const portfolio = this.trabalhosPortfolio.find((item) => item.id === portfolioId);
+    const portfolio = this.trabalhosPortfolio().find((item) => item.id === portfolioId);
 
     if (!portfolio) return;
 
@@ -234,11 +253,11 @@ export class AgendamentoComponente implements OnInit {
     this.opcao.set('portfolio');
     this.portfolioSelecionado.set(portfolio);
 
-    const artistaInformado = this.artistas.find(
+    const artistaInformado = this.artistas().find(
       (artista) => artista.id === tatuadorId && artista.nome === portfolio.artista,
     );
     const artistaDoPortfolio =
-      artistaInformado ?? this.artistas.find((artista) => artista.nome === portfolio.artista);
+      artistaInformado ?? this.artistas().find((artista) => artista.nome === portfolio.artista);
 
     if (artistaDoPortfolio) {
       this.artistaId.set(artistaDoPortfolio.id);
@@ -253,7 +272,7 @@ export class AgendamentoComponente implements OnInit {
 
   private aplicarContextoTatuador(queryParams: ParamMap): void {
     const tatuadorId = this.lerId(queryParams.get('tatuadorId'));
-    const artista = this.artistas.find((item) => item.id === tatuadorId);
+    const artista = this.artistas().find((item) => item.id === tatuadorId);
 
     if (!artista) return;
 

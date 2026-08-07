@@ -11,6 +11,6 @@
     </div>
   </a>
   @if (mostrarEstilo()) {
-    <span class="tattoo-card__tag">{{ trabalho().estilo }}</span>
+    <span class="tattoo-card__tag">{{ trabalho().estilo || 'Estilo não informado' }}</span>
   }
 </article>

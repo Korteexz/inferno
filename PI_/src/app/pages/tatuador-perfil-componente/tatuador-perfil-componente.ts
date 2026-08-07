@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { EMPTY, forkJoin, map, switchMap } from 'rxjs';
+
 import { CatalogoService } from '../../core/services/catalogo-service';
+import type { ArtistaCatalogo, TrabalhoPortfolio } from '../../models/catalogo';
 
 @Component({
   selector: 'app-tatuador-perfil-componente',
@@ -14,19 +16,46 @@ import { CatalogoService } from '../../core/services/catalogo-service';
 export class TatuadorPerfilComponente {
   private readonly route = inject(ActivatedRoute);
   private readonly catalogoService = inject(CatalogoService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  private readonly id = toSignal(
-    this.route.paramMap.pipe(map((params) => Number(params.get('id')))),
-    { initialValue: 1 },
-  );
+  protected readonly artista = signal<ArtistaCatalogo | null>(null);
+  protected readonly trabalhos = signal<readonly TrabalhoPortfolio[]>([]);
+  protected readonly carregando = signal(true);
+  protected readonly mensagemErro = signal('');
 
-  protected readonly artista = computed(
-    () =>
-      this.catalogoService
-        .listarArtistas()
-        .find((artista) => artista.id === this.id()) ??
-      this.catalogoService.listarArtistas()[0],
-  );
+  constructor() {
+    this.route.paramMap
+      .pipe(
+        map((params) => Number(params.get('id'))),
+        switchMap((id) => {
+          this.artista.set(null);
+          this.trabalhos.set([]);
+          this.mensagemErro.set('');
+          this.carregando.set(true);
 
-  protected readonly avaliacoes = this.catalogoService.listarAvaliacoesArtista();
+          if (!Number.isSafeInteger(id) || id <= 0) {
+            this.mensagemErro.set('Tatuador não encontrado.');
+            this.carregando.set(false);
+            return EMPTY;
+          }
+
+          return forkJoin({
+            artista: this.catalogoService.buscarArtistaPorId(id),
+            trabalhos: this.catalogoService.listarTrabalhosDoArtista(id),
+          });
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: ({ artista, trabalhos }) => {
+          this.artista.set(artista);
+          this.trabalhos.set(trabalhos);
+          this.carregando.set(false);
+        },
+        error: () => {
+          this.mensagemErro.set('Não foi possível carregar o perfil do tatuador.');
+          this.carregando.set(false);
+        },
+      });
+  }
 }

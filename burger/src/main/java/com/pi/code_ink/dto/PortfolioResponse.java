@@ -8,6 +8,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -15,6 +17,11 @@ import lombok.NoArgsConstructor;
 public class PortfolioResponse {
 
     private Long id;
-
-    // TODO: adicionar os demais atributos conforme as regras de negocio
+    private Long tatuadorId;
+    private String titulo;
+    private String artista;
+    private String estilo;
+    private String imagemUrl;
+    private String descricao;
+    private LocalDate dataPublicacao;
 }

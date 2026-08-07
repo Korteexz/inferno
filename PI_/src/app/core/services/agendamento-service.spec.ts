@@ -2,7 +2,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
-import { AGENDAMENTOS } from '../data/catalogo.mock';
 import type { AgendamentoResumo } from '../../models/catalogo';
 import { environment } from '../../../environments/environment';
 import { AgendamentoService } from './agendamento-service';
@@ -202,11 +201,10 @@ describe('AgendamentoService', () => {
     });
   });
 
-  it('deve listar os agendamentos mockados quando não existem dados salvos', () => {
+  it('deve retornar lista local vazia quando não existem dados salvos', () => {
     const agendamentos = service.listarResumosLocais();
 
-    expect(agendamentos).toHaveLength(AGENDAMENTOS.length);
-    expect(agendamentos.map((item) => item.id)).toEqual(AGENDAMENTOS.map((item) => item.id));
+    expect(agendamentos).toEqual([]);
   });
 
   it('deve cadastrar um resumo com os dados formatados', () => {
@@ -218,7 +216,7 @@ describe('AgendamentoService', () => {
     });
 
     expect(agendamento).toEqual({
-      id: Math.max(...AGENDAMENTOS.map((item) => item.id)) + 1,
+      id: 1,
       cliente: 'Ana Lima',
       artista: 'Mariana Costa',
       data: '10/09/2026',
@@ -260,24 +258,6 @@ describe('AgendamentoService', () => {
     expect(agendamentoAtualizado?.status).toBe('Confirmado');
   });
 
-  it('deve atualizar um agendamento mockado sem duplicá-lo', () => {
-    const agendamentoMock = AGENDAMENTOS.find((item) => item.status === 'Pendente');
-
-    if (!agendamentoMock) {
-      throw new Error('O teste precisa de um agendamento mockado pendente.');
-    }
-
-    const atualizou = service.atualizarStatusResumo(agendamentoMock.id, 'Confirmado');
-
-    const ocorrencias = service
-      .listarResumosLocais()
-      .filter((item) => item.id === agendamentoMock.id);
-
-    expect(atualizou).toBe(true);
-    expect(ocorrencias).toHaveLength(1);
-    expect(ocorrencias[0].status).toBe('Confirmado');
-  });
-
   it('deve retornar false sem alterar a lista quando o ID não existe', () => {
     const listaAntes = service.listarResumosLocais();
 
@@ -290,19 +270,20 @@ describe('AgendamentoService', () => {
     expect(localStorage.getItem('codeInk.agendamentos')).toBeNull();
   });
 
-  it('deve persistir o novo status de um agendamento mockado', () => {
-    const agendamentoMock = AGENDAMENTOS.find((item) => item.status === 'Pendente');
+  it('deve persistir o novo status de um agendamento local', () => {
+    const agendamento = service.cadastrarResumo('Ana Lima', {
+      artista: 'Mariana Costa',
+      data: '2026-09-10',
+      horario: '14:00',
+      projeto: 'Referência própria',
+    });
 
-    if (!agendamentoMock) {
-      throw new Error('O teste precisa de um agendamento mockado pendente.');
-    }
-
-    service.atualizarStatusResumo(agendamentoMock.id, 'Confirmado');
+    service.atualizarStatusResumo(agendamento.id, 'Confirmado');
 
     const valorSalvo = localStorage.getItem('codeInk.agendamentos');
     const agendamentosSalvos = JSON.parse(valorSalvo ?? '[]') as AgendamentoResumo[];
 
-    const agendamentoSalvo = agendamentosSalvos.find((item) => item.id === agendamentoMock.id);
+    const agendamentoSalvo = agendamentosSalvos.find((item) => item.id === agendamento.id);
 
     expect(agendamentoSalvo?.status).toBe('Confirmado');
   });
@@ -328,8 +309,8 @@ describe('AgendamentoService', () => {
     const [agendamentoMigrado] = serviceComDadoAntigo.listarResumosLocais();
 
     expect(agendamentoMigrado).toEqual({
-      id: Math.max(...AGENDAMENTOS.map((item) => item.id)) + 1,
-      cliente: 'João Silva',
+      id: 1,
+      cliente: 'Cliente não identificado',
       artista: 'Lucas Oliveira',
       data: '11/09/2026',
       horario: '15:00',
@@ -338,7 +319,7 @@ describe('AgendamentoService', () => {
     });
   });
 
-  it('deve ignorar dados inválidos e manter os agendamentos mockados', () => {
+  it('deve ignorar dados locais inválidos sem criar fallback falso', () => {
     TestBed.resetTestingModule();
 
     localStorage.setItem('codeInk.agendamentos', 'conteúdo que não é um JSON válido');
@@ -350,7 +331,6 @@ describe('AgendamentoService', () => {
     const serviceComDadoInvalido = TestBed.inject(AgendamentoService);
     const agendamentos = serviceComDadoInvalido.listarResumosLocais();
 
-    expect(agendamentos).toHaveLength(AGENDAMENTOS.length);
-    expect(agendamentos.map((item) => item.id)).toEqual(AGENDAMENTOS.map((item) => item.id));
+    expect(agendamentos).toEqual([]);
   });
 });

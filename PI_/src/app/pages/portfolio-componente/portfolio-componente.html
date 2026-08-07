@@ -18,7 +18,7 @@
     </div>
 
     <div class="filter-list" aria-label="Filtrar por estilo">
-      @for (estilo of estilos; track estilo) {
+      @for (estilo of estilos(); track estilo) {
         <button
           type="button"
           [class.is-active]="estiloAtivo() === estilo"
@@ -29,7 +29,14 @@
       }
     </div>
 
-    @if (trabalhosFiltrados().length) {
+    @if (mensagemErro()) {
+      <div class="empty-state" role="alert">
+        <h2>Não foi possível carregar o portfólio</h2>
+        <p>{{ mensagemErro() }}</p>
+      </div>
+    } @else if (carregando()) {
+      <div class="empty-state"><p>Carregando trabalhos...</p></div>
+    } @else if (trabalhosFiltrados().length) {
       <div class="tattoo-grid tattoo-grid--four">
         @for (trabalho of trabalhosFiltrados(); track trabalho.id) {
           <app-tattoo-card [trabalho]="trabalho" />
@@ -37,8 +44,8 @@
       </div>
     } @else {
       <div class="empty-state">
-        <h2>Nenhum resultado encontrado</h2>
-        <p>Tente outro termo ou selecione “Todos”.</p>
+        <h2>Nenhum trabalho encontrado</h2>
+        <p>Não há trabalhos publicados para os filtros selecionados.</p>
       </div>
     }
   </div>

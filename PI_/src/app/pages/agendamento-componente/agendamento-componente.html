@@ -17,6 +17,12 @@
       }
     </ol>
 
+    @if (erroCatalogo()) {
+      <p role="alert">{{ erroCatalogo() }}</p>
+    } @else if (carregandoCatalogo()) {
+      <p>Carregando tatuadores e portfólios...</p>
+    }
+
     @if (portfolioSelecionado(); as portfolio) {
       <aside class="booking-context card" aria-label="Referência selecionada do portfólio">
         <img [src]="portfolio.imagemUrl" [alt]="portfolio.titulo" />
@@ -81,17 +87,22 @@
         @case (1) {
           <h2>Escolha o tatuador</h2>
           <div class="artist-options">
-            @for (artista of artistas; track artista.id) {
+            @for (artista of artistas(); track artista.id) {
               <button
                 type="button"
                 [class.is-selected]="artistaId() === artista.id"
                 (click)="artistaId.set(artista.id)"
               >
-                <img [src]="artista.fotoUrl" [alt]="artista.nome" /><span
-                  ><strong>{{ artista.nome }}</strong
-                  ><small>{{ artista.especialidade }}</small></span
-                ><b>★ {{ artista.avaliacao }}</b>
+                <span class="artist-initials" aria-hidden="true">
+                  {{ artista.nome.slice(0, 2).toUpperCase() }}
+                </span>
+                <span>
+                  <strong>{{ artista.nome }}</strong>
+                  <small>{{ artista.estilo || 'Estilo não informado' }}</small>
+                </span>
               </button>
+            } @empty {
+              <p>Nenhum tatuador disponível.</p>
             }
           </div>
         }

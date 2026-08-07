@@ -10,7 +10,6 @@ import {
   UltimoAgendamentoResumo,
 } from '../../models/catalogo';
 import { environment } from '../../../environments/environment';
-import { AGENDAMENTOS } from '../data/catalogo.mock';
 
 @Injectable({
   providedIn: 'root',
@@ -38,16 +37,7 @@ export class AgendamentoService {
   }
 
   listarResumosLocais(): readonly AgendamentoResumo[] {
-    const idsPersonalizados = new Set(
-      this.agendamentosPersonalizados.map((item) => item.id),
-    );
-
-    return [
-      ...this.agendamentosPersonalizados,
-      ...AGENDAMENTOS.filter(
-        (item) => !idsPersonalizados.has(item.id),
-      ),
-    ];
+    return [...this.agendamentosPersonalizados];
   }
 
   cadastrarResumo(
@@ -87,18 +77,7 @@ export class AgendamentoService {
     if (agendamentoPersonalizado) {
       agendamentoPersonalizado.status = status;
     } else {
-      const agendamentoMock = AGENDAMENTOS.find(
-        (item) => item.id === id,
-      );
-
-      if (!agendamentoMock) {
-        return false;
-      }
-
-      this.agendamentosPersonalizados.push({
-        ...agendamentoMock,
-        status,
-      });
+      return false;
     }
 
     this.salvarAgendamentos();
@@ -186,8 +165,8 @@ export class AgendamentoService {
 
     return [
       {
-        id: this.maiorIdMock() + 1,
-        cliente: 'João Silva',
+        id: 1,
+        cliente: 'Cliente não identificado',
         artista: ultimoAgendamento.artista,
         data: this.formatarData(ultimoAgendamento.data),
         horario: ultimoAgendamento.horario,
@@ -291,20 +270,12 @@ export class AgendamentoService {
 
   private proximoId(): number {
     const ids = [
-      ...AGENDAMENTOS.map((item) => item.id),
       ...this.agendamentosPersonalizados.map(
         (item) => item.id,
       ),
     ];
 
     return Math.max(0, ...ids) + 1;
-  }
-
-  private maiorIdMock(): number {
-    return Math.max(
-      0,
-      ...AGENDAMENTOS.map((item) => item.id),
-    );
   }
 
   private formatarData(data: string): string {

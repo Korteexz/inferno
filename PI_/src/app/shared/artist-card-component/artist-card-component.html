@@ -1,13 +1,13 @@
 <article class="artist-card card">
   <a class="artist-card__photo" [routerLink]="['/tatuadores', artista().id]">
-    <img [src]="artista().fotoUrl" [alt]="'Foto de ' + artista().nome" loading="lazy" />
+    <span aria-hidden="true">{{ artista().nome.slice(0, 2).toUpperCase() }}</span>
   </a>
   <div class="artist-card__body">
     <h2>{{ artista().nome }}</h2>
-    <p>{{ artista().especialidade }}</p>
+    <p>{{ artista().estilo || 'Estilo ainda não informado' }}</p>
     <div class="artist-card__meta">
-      <span aria-label="Avaliação">★ {{ artista().avaliacao }}</span
-      ><span>{{ artista().cidade }}</span>
+      <span>{{ artista().totalTrabalhos }} trabalhos</span
+      ><span>{{ artista().totalClientes }} clientes</span>
     </div>
     <div class="artist-card__actions">
       <a class="button button--small button--outline" [routerLink]="['/tatuadores', artista().id]"

@@ -5,6 +5,7 @@ package com.pi.code_ink.controller;
 
 import com.pi.code_ink.dto.AdminRequest;
 import com.pi.code_ink.dto.AdminResponse;
+import com.pi.code_ink.dto.AdminEstatisticasResponse;
 import com.pi.code_ink.service.AdminService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,11 @@ import java.util.List;
 public class AdminController {
 
     private final AdminService adminService;
+
+    @GetMapping("/estatisticas")
+    public ResponseEntity<AdminEstatisticasResponse> obterEstatisticas() {
+        return ResponseEntity.ok(adminService.obterEstatisticas());
+    }
 
     @GetMapping
     public ResponseEntity<List<AdminResponse>> listarTodos() {

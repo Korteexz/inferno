@@ -6,6 +6,7 @@ package com.pi.code_ink.mapper;
 import com.pi.code_ink.dto.TatuadorRequest;
 import com.pi.code_ink.dto.TatuadorResponse;
 import com.pi.code_ink.entity.Tatuador;
+import com.pi.code_ink.entity.Usuario;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -15,7 +16,21 @@ public class TatuadorMapper {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
-    public TatuadorResponse toResponse(Tatuador entity) {
-        throw new UnsupportedOperationException("Not implemented yet");
+    public TatuadorResponse toResponse(
+            Usuario usuario,
+            Tatuador perfil,
+            long totalTrabalhos,
+            long totalClientes,
+            long totalAgendamentos
+    ) {
+        return TatuadorResponse.builder()
+                .id(usuario.getId())
+                .nome(usuario.getNome())
+                .estilo(perfil == null ? null : perfil.getEstilo())
+                .biografia(perfil == null ? null : perfil.getBiografia())
+                .totalTrabalhos(totalTrabalhos)
+                .totalClientes(totalClientes)
+                .totalAgendamentos(totalAgendamentos)
+                .build();
     }
 }

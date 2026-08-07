@@ -23,5 +23,13 @@ public class Tatuador {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // TODO: adicionar os demais atributos conforme as regras de negocio
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "usuario_id", unique = true)
+    private Usuario usuario;
+
+    @Column(length = 100)
+    private String estilo;
+
+    @Column(length = 2000)
+    private String biografia;
 }

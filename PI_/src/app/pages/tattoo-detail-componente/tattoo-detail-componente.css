@@ -76,6 +76,17 @@
   border-radius: 50%;
   object-fit: cover;
 }
+.artist-placeholder {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
 .artist-summary span {
   display: flex;
   flex: 1;

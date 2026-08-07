@@ -1,57 +1,60 @@
 <section class="section">
   <div class="container profile">
     <a class="back-link" routerLink="/tatuadores">← Voltar para tatuadores</a>
-    <div class="profile-grid">
-      <aside>
-        <img class="profile-photo" [src]="artista().fotoUrl" [alt]="artista().nome" />
-        <h1>{{ artista().nome }}</h1>
-        <p class="specialty">{{ artista().especialidade }}</p>
-        <p class="rating">
-          ★★★★★ <span>{{ artista().avaliacao }} ({{ artista().totalAvaliacoes }} avaliações)</span>
-        </p>
-        <p class="city">{{ artista().cidade }}</p>
-        <p class="bio">{{ artista().biografia }}</p>
-        <dl class="artist-stats">
-          <div>
-            <dt>{{ artista().anosExperiencia }}</dt>
-            <dd>Anos de experiência</dd>
+
+    @if (mensagemErro()) {
+      <p role="alert">{{ mensagemErro() }}</p>
+    } @else if (carregando()) {
+      <p>Carregando perfil...</p>
+    } @else if (artista(); as artista) {
+      <div class="profile-grid">
+        <aside>
+          <div class="profile-avatar" aria-hidden="true">
+            {{ artista.nome.slice(0, 2).toUpperCase() }}
           </div>
-          <div>
-            <dt>{{ artista().tatuagensRealizadas }}+</dt>
-            <dd>Tatuagens</dd>
-          </div>
-          <div>
-            <dt>{{ artista().clientesAtendidos }}+</dt>
-            <dd>Clientes</dd>
-          </div>
-        </dl>
-        <a
-          class="button button--full"
-          routerLink="/agendamento"
-          [queryParams]="{ origem: 'tatuador', tatuadorId: artista().id }"
-          >Agendar com este artista</a
-        >
-      </aside>
-      <main>
-        <h2>Trabalhos do artista</h2>
-        <div class="works-grid">
-          @for (imagem of artista().trabalhos; track imagem) {
-            <img [src]="imagem" alt="Trabalho do artista" loading="lazy" />
+          <h1>{{ artista.nome }}</h1>
+          <p class="specialty">{{ artista.estilo || 'Estilo ainda não informado' }}</p>
+          <p class="bio">{{ artista.biografia || 'Biografia ainda não informada.' }}</p>
+          <dl class="artist-stats">
+            <div>
+              <dt>{{ artista.totalAgendamentos }}</dt>
+              <dd>Agendamentos</dd>
+            </div>
+            <div>
+              <dt>{{ artista.totalClientes }}</dt>
+              <dd>Clientes</dd>
+            </div>
+            <div>
+              <dt>{{ artista.totalTrabalhos }}</dt>
+              <dd>Trabalhos</dd>
+            </div>
+          </dl>
+          <a
+            class="button button--full"
+            routerLink="/agendamento"
+            [queryParams]="{ origem: 'tatuador', tatuadorId: artista.id }"
+            >Agendar com este artista</a
+          >
+        </aside>
+        <main>
+          <h2>Trabalhos do artista</h2>
+          @if (trabalhos().length) {
+            <div class="works-grid">
+              @for (trabalho of trabalhos(); track trabalho.id) {
+                <a [routerLink]="['/portfolio', trabalho.id]">
+                  <img [src]="trabalho.imagemUrl" [alt]="trabalho.titulo" loading="lazy" />
+                </a>
+              }
+            </div>
+          } @else {
+            <p>Nenhum trabalho publicado ainda.</p>
           }
-        </div>
-        <section class="reviews">
-          <h2>Avaliações</h2>
-          @for (avaliacao of avaliacoes; track avaliacao.id) {
-            <article class="card review">
-              <header>
-                <strong>{{ avaliacao.autor }}</strong
-                ><span>★★★★★ · {{ avaliacao.data }}</span>
-              </header>
-              <p>{{ avaliacao.comentario }}</p>
-            </article>
-          }
-        </section>
-      </main>
-    </div>
+          <section class="reviews">
+            <h2>Avaliações</h2>
+            <p>Nenhuma avaliação ainda.</p>
+          </section>
+        </main>
+      </div>
+    }
   </div>
 </section>

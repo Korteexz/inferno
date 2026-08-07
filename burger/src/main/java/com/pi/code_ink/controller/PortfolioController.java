@@ -21,8 +21,14 @@ public class PortfolioController {
     private final PortfolioService portfolioService;
 
     @GetMapping
-    public ResponseEntity<List<PortfolioResponse>> listarTodos() {
-        return ResponseEntity.ok(portfolioService.listarTodos());
+    public ResponseEntity<List<PortfolioResponse>> listarTodos(
+            @RequestParam(required = false) Long tatuadorId
+    ) {
+        return ResponseEntity.ok(
+                tatuadorId == null
+                        ? portfolioService.listarTodos()
+                        : portfolioService.listarPorTatuador(tatuadorId)
+        );
     }
 
     @GetMapping("/{id}")

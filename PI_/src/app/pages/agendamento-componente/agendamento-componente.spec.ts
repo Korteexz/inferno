@@ -32,6 +32,8 @@ describe('AgendamentoComponente', () => {
   it('deve enviar o agendamento e mostrar a confirmacao apos o sucesso', () => {
     const fixture = TestBed.createComponent(AgendamentoComponente);
     fixture.detectChanges();
+    responderCatalogo(httpTesting);
+    fixture.detectChanges();
 
     (fixture.nativeElement.querySelector('.option-grid button') as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -96,6 +98,7 @@ describe('AgendamentoComponente', () => {
       '/agendamento?origem=portfolio&portfolioId=1&tatuadorId=1',
       AgendamentoComponente,
     );
+    responderCatalogo(httpTesting);
     harness.detectChanges();
 
     const elemento = harness.routeNativeElement as HTMLElement;
@@ -122,6 +125,7 @@ describe('AgendamentoComponente', () => {
   it('deve pular o tatuador quando vier do perfil do artista', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/agendamento?origem=tatuador&tatuadorId=2', AgendamentoComponente);
+    responderCatalogo(httpTesting);
     harness.detectChanges();
 
     const elemento = harness.routeNativeElement as HTMLElement;
@@ -160,6 +164,7 @@ describe('AgendamentoComponente', () => {
   it('deve pular a referencia quando vier de uma flash tattoo', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/agendamento?origem=flash&flashId=1', AgendamentoComponente);
+    responderCatalogo(httpTesting);
     harness.detectChanges();
 
     const elemento = harness.routeNativeElement as HTMLElement;
@@ -195,6 +200,7 @@ describe('AgendamentoComponente', () => {
       '/agendamento?origem=portfolio&portfolioId=invalido&tatuadorId=999',
       AgendamentoComponente,
     );
+    responderCatalogo(httpTesting);
     harness.detectChanges();
 
     const elemento = harness.routeNativeElement as HTMLElement;
@@ -206,6 +212,7 @@ describe('AgendamentoComponente', () => {
   it('deve limpar o contexto ao acessar o agendamento generico no mesmo componente', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/agendamento?origem=flash&flashId=1', AgendamentoComponente);
+    responderCatalogo(httpTesting);
     harness.detectChanges();
 
     expect(harness.routeNativeElement?.querySelector('.booking-context')).not.toBeNull();
@@ -241,4 +248,39 @@ function preencherDataHorario(elemento: HTMLElement, data: string): void {
 
 function confirmar(elemento: HTMLElement): void {
   avancar(elemento);
+}
+
+function responderCatalogo(httpTesting: HttpTestingController): void {
+  httpTesting.expectOne('http://localhost:8080/api/tatuadores').flush([
+    {
+      id: 1,
+      nome: 'Lucas Oliveira',
+      estilo: 'Realismo',
+      biografia: null,
+      totalTrabalhos: 1,
+      totalClientes: 1,
+      totalAgendamentos: 1,
+    },
+    {
+      id: 2,
+      nome: 'Mariana Costa',
+      estilo: 'Fine Line',
+      biografia: null,
+      totalTrabalhos: 0,
+      totalClientes: 0,
+      totalAgendamentos: 0,
+    },
+  ]);
+  httpTesting.expectOne('http://localhost:8080/api/portfolios').flush([
+    {
+      id: 1,
+      tatuadorId: 1,
+      titulo: 'Leão Realista',
+      artista: 'Lucas Oliveira',
+      estilo: 'Realismo',
+      imagemUrl: '/images/portfolio/portfolio-realismo.png',
+      descricao: 'Trabalho realista',
+      dataPublicacao: '2026-08-01',
+    },
+  ]);
 }

@@ -1,10 +1,10 @@
 <div class="dashboard">
   <aside class="dashboard-sidebar">
     <div class="admin-user">
-      <div>A</div>
+      <div>{{ authService.usuarioAtual()?.nome?.slice(0, 1)?.toUpperCase() }}</div>
 
       <span>
-        <strong>Admin</strong>
+        <strong>{{ authService.usuarioAtual()?.nome }}</strong>
         <small>Administrador</small>
       </span>
     </div>
@@ -29,13 +29,19 @@
     </header>
 
     <section class="dashboard-stats" aria-label="Indicadores">
-      @for (item of indicadores(); track item.rotulo) {
-        <article class="card">
-          <span>↗</span>
-          <strong>{{ item.valor }}</strong>
-          <h2>{{ item.rotulo }}</h2>
-          <p>{{ item.detalhe }}</p>
-        </article>
+      @if (erroEstatisticas()) {
+        <p role="alert">{{ erroEstatisticas() }}</p>
+      } @else if (carregandoEstatisticas()) {
+        <p>Carregando indicadores...</p>
+      } @else {
+        @for (item of indicadores(); track item.rotulo) {
+          <article class="card">
+            <span>↗</span>
+            <strong>{{ item.valor }}</strong>
+            <h2>{{ item.rotulo }}</h2>
+            <p>{{ item.detalhe }}</p>
+          </article>
+        }
       }
     </section>
 

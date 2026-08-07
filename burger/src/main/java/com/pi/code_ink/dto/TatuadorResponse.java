@@ -15,6 +15,10 @@ import lombok.NoArgsConstructor;
 public class TatuadorResponse {
 
     private Long id;
-
-    // TODO: adicionar os demais atributos conforme as regras de negocio
+    private String nome;
+    private String estilo;
+    private String biografia;
+    private long totalTrabalhos;
+    private long totalClientes;
+    private long totalAgendamentos;
 }
