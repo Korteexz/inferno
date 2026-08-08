@@ -31,6 +31,7 @@ public class AgendamentoMapper {
                 .horario(entity.getHorario())
                 .status(entity.getStatus())
                 .projeto(entity.getProjeto())
+                .orcamento(entity.getOrcamento())
                 .decididoPor(entity.getDecididoPor())
                 .build();
     }

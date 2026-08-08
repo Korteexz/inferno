@@ -31,6 +31,7 @@ describe('AgendamentosAdminComponente', () => {
         data: '26/08/2026',
         horario: '10:00',
         status: 'Pendente',
+        orcamento: 500,
       },
     ]);
     fixture.detectChanges();
@@ -46,6 +47,7 @@ describe('AgendamentosAdminComponente', () => {
     }
 
     const linhaDoAgendamento = botaoConfirmar.closest('tr');
+    const confirmarAcao = vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     botaoConfirmar.click();
     fixture.detectChanges();
@@ -54,6 +56,7 @@ describe('AgendamentosAdminComponente', () => {
 
     expect(request.request.method).toBe('PATCH');
     expect(request.request.body).toEqual({ status: 'Confirmado' });
+    expect(confirmarAcao).toHaveBeenCalledWith('Deseja confirmar este agendamento?');
     expect(linhaDoAgendamento?.textContent).toContain('Pendente');
     expect(botaoConfirmar.disabled).toBe(true);
 
@@ -64,6 +67,7 @@ describe('AgendamentosAdminComponente', () => {
       data: '26/08/2026',
       horario: '10:00',
       status: 'Confirmado',
+      orcamento: 500,
     });
     fixture.detectChanges();
 
@@ -96,6 +100,7 @@ describe('AgendamentosAdminComponente', () => {
     }
 
     const linhaDoAgendamento = botaoCancelar.closest('tr');
+    const confirmarAcao = vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     botaoCancelar.click();
     fixture.detectChanges();
@@ -104,6 +109,9 @@ describe('AgendamentosAdminComponente', () => {
 
     expect(request.request.method).toBe('PATCH');
     expect(request.request.body).toEqual({ status: 'Cancelado' });
+    expect(confirmarAcao).toHaveBeenCalledWith(
+      'Deseja cancelar este agendamento?\nEsta ação é irreversível.',
+    );
     expect(linhaDoAgendamento?.textContent).toContain('Pendente');
     expect(botaoCancelar.disabled).toBe(true);
 
@@ -131,6 +139,7 @@ describe('AgendamentosAdminComponente', () => {
         data: '26/08/2026',
         horario: '10:00',
         status: 'Pendente',
+        orcamento: 500,
       },
     ]);
     fixture.detectChanges();
@@ -138,6 +147,7 @@ describe('AgendamentosAdminComponente', () => {
     const botaoConfirmar = fixture.nativeElement.querySelector(
       '.action-button--confirm',
     ) as HTMLButtonElement;
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     botaoConfirmar.click();
 
@@ -154,6 +164,76 @@ describe('AgendamentosAdminComponente', () => {
       'Não foi possível atualizar o status do agendamento. Tente novamente.',
     );
     expect(botaoConfirmar.disabled).toBe(false);
+  });
+
+  it('deve salvar e exibir o orçamento sem recarregar a página', () => {
+    const fixture = TestBed.createComponent(AgendamentosAdminComponente);
+    httpTesting.expectOne(apiUrl).flush([
+      {
+        id: 6,
+        cliente: 'Cliente A',
+        artista: 'Artista A',
+        data: '30/08/2026',
+        horario: '14:00',
+        status: 'Pendente',
+        orcamento: null,
+      },
+    ]);
+    fixture.detectChanges();
+
+    const linha = fixture.nativeElement.querySelector('tbody tr') as HTMLTableRowElement;
+    const input = linha.querySelector('.budget-input') as HTMLInputElement;
+    const salvar = linha.querySelector('.action-button--budget') as HTMLButtonElement;
+    const confirmar = linha.querySelector('.action-button--confirm') as HTMLButtonElement;
+
+    expect(linha.textContent).toContain('Orçamento: não definido');
+    expect(confirmar.disabled).toBe(true);
+
+    input.value = '500';
+    salvar.click();
+
+    const request = httpTesting.expectOne(`${apiUrl}/6/orcamento`);
+    expect(request.request.body).toEqual({ orcamento: 500 });
+    request.flush({
+      id: 6,
+      cliente: 'Cliente A',
+      artista: 'Artista A',
+      data: '30/08/2026',
+      horario: '14:00',
+      status: 'Pendente',
+      orcamento: 500,
+    });
+    fixture.detectChanges();
+
+    expect(linha.textContent).toContain('Orçamento: R$ 500,00');
+    expect(confirmar.disabled).toBe(false);
+  });
+
+  it('não deve cancelar antes da confirmação visual do usuário', () => {
+    const fixture = TestBed.createComponent(AgendamentosAdminComponente);
+    httpTesting.expectOne(apiUrl).flush([
+      {
+        id: 7,
+        cliente: 'Cliente A',
+        artista: 'Artista A',
+        data: '30/08/2026',
+        horario: '14:00',
+        status: 'Pendente',
+        orcamento: null,
+      },
+    ]);
+    fixture.detectChanges();
+
+    const confirmarAcao = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const cancelar = fixture.nativeElement.querySelector(
+      '.action-button--cancel',
+    ) as HTMLButtonElement;
+    cancelar.click();
+
+    expect(confirmarAcao).toHaveBeenCalledWith(
+      'Deseja cancelar este agendamento?\nEsta ação é irreversível.',
+    );
+    expect(httpTesting.match(`${apiUrl}/7/status`)).toHaveLength(0);
   });
 
   it('deve permitir ao Admin somente cancelar uma confirmação feita pelo tatuador', () => {
@@ -204,6 +284,7 @@ describe('AgendamentosAdminComponente', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     httpTesting.verify();
     localStorage.clear();
   });

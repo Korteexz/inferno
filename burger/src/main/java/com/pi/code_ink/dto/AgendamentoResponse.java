@@ -9,6 +9,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -23,5 +25,6 @@ public class AgendamentoResponse {
     private String horario;
     private String status;
     private String projeto;
+    private BigDecimal orcamento;
     private OrigemDecisaoAgendamento decididoPor;
 }

@@ -19,6 +19,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.math.BigDecimal;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -166,13 +168,79 @@ class AgendamentoDecisaoSecurityIntegrationTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("Pendente"))
+                .andExpect(jsonPath("$.orcamento").isEmpty())
                 .andExpect(jsonPath("$.decididoPor").doesNotExist());
 
         mockMvc.perform(get("/api/agendamentos/meus")
                         .header("Authorization", "Bearer " + tokens.cliente()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].cliente").value("Cliente A"));
+                .andExpect(jsonPath("$[0].cliente").value("Cliente A"))
+                .andExpect(jsonPath("$[0].orcamento").isEmpty());
+    }
+
+    @Test
+    void somenteAdminETatuadorResponsavelPodemDefinirOrcamento() throws Exception {
+        Tokens tokens = prepararUsuarios();
+        Agendamento doArtistaA = agendamentoRepository.save(criarAgendamentoSemOrcamento("Artista A"));
+        Agendamento doArtistaB = agendamentoRepository.save(criarAgendamentoSemOrcamento("Artista B"));
+
+        definirOrcamentoComoTatuador(tokens.tatuadorA(), doArtistaA.getId(), "450.50")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.orcamento").value(450.50));
+        assertEquals(
+                new BigDecimal("450.50"),
+                agendamentoRepository.findById(doArtistaA.getId()).orElseThrow().getOrcamento()
+        );
+
+        definirOrcamentoComoTatuador(tokens.tatuadorA(), doArtistaB.getId(), "600.00")
+                .andExpect(status().isForbidden());
+        definirOrcamentoComoAdmin(tokens.admin(), doArtistaB.getId(), "700.00")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.orcamento").value(700.00));
+        definirOrcamentoComoAdmin(tokens.cliente(), doArtistaA.getId(), "800.00")
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void valoresDeOrcamentoInvalidosDevemSerRejeitados() throws Exception {
+        Tokens tokens = prepararUsuarios();
+        Agendamento agendamento = agendamentoRepository.save(criarAgendamentoSemOrcamento("Artista A"));
+
+        for (String valor : new String[]{
+                "null",
+                "0",
+                "-1",
+                "10.999",
+                "100000000.00",
+                "\"valor invalido\"",
+                "\"NaN\"",
+                "\"Infinity\""
+        }) {
+            definirOrcamentoComoAdmin(tokens.admin(), agendamento.getId(), valor)
+                    .andExpect(status().isBadRequest());
+            assertNull(agendamentoRepository.findById(agendamento.getId()).orElseThrow().getOrcamento());
+        }
+    }
+
+    @Test
+    void confirmarExigeOrcamentoMasCancelarContinuaPermitidoSemEle() throws Exception {
+        Tokens tokens = prepararUsuarios();
+        Agendamento paraAdmin = agendamentoRepository.save(criarAgendamentoSemOrcamento("Artista A"));
+        Agendamento paraTatuador = agendamentoRepository.save(criarAgendamentoSemOrcamento("Artista A"));
+
+        decidirComoAdmin(tokens.admin(), paraAdmin.getId(), "Confirmado")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(
+                        "E necessario definir um orcamento antes de confirmar o agendamento."
+                ));
+        decidirComoTatuador(tokens.tatuadorA(), paraTatuador.getId(), "Confirmado")
+                .andExpect(status().isConflict());
+
+        decidirComoAdmin(tokens.admin(), paraAdmin.getId(), "Cancelado")
+                .andExpect(status().isOk());
+        decidirComoTatuador(tokens.tatuadorA(), paraTatuador.getId(), "Cancelado")
+                .andExpect(status().isOk());
     }
 
     private Tokens prepararUsuarios() throws Exception {
@@ -210,6 +278,28 @@ class AgendamentoDecisaoSecurityIntegrationTest {
                 .content("{\"status\":\"%s\"}".formatted(statusDesejado)));
     }
 
+    private org.springframework.test.web.servlet.ResultActions definirOrcamentoComoAdmin(
+            String token,
+            Long id,
+            String valorJson
+    ) throws Exception {
+        return mockMvc.perform(patch("/api/agendamentos/{id}/orcamento", id)
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"orcamento\":%s}".formatted(valorJson)));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions definirOrcamentoComoTatuador(
+            String token,
+            Long id,
+            String valorJson
+    ) throws Exception {
+        return mockMvc.perform(patch("/api/agendamentos/tatuador/{id}/orcamento", id)
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"orcamento\":%s}".formatted(valorJson)));
+    }
+
     private void assertAgendamento(Long id, String statusEsperado, OrigemDecisaoAgendamento origemEsperada) {
         Agendamento salvo = agendamentoRepository.findById(id).orElseThrow();
         assertEquals(statusEsperado, salvo.getStatus());
@@ -238,7 +328,14 @@ class AgendamentoDecisaoSecurityIntegrationTest {
                 .horario("14:00")
                 .status("Pendente")
                 .projeto("Projeto Teste")
+                .orcamento(new BigDecimal("500.00"))
                 .build();
+    }
+
+    private Agendamento criarAgendamentoSemOrcamento(String artista) {
+        Agendamento agendamento = criarAgendamento(artista);
+        agendamento.setOrcamento(null);
+        return agendamento;
     }
 
     private String fazerLogin(String email, String perfilEsperado) throws Exception {

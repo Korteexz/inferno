@@ -11,6 +11,7 @@ import com.pi.code_ink.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -120,6 +121,7 @@ class AgendamentoServiceTest {
                 .horario("15:00")
                 .status("Pendente")
                 .projeto("Inspiracao do portfolio")
+                .orcamento(new BigDecimal("350.00"))
                 .build();
         AtualizarStatusAgendamentoRequest request = new AtualizarStatusAgendamentoRequest();
         request.setStatus("Confirmado");
@@ -135,6 +137,7 @@ class AgendamentoServiceTest {
         assertEquals("30/08/2026", response.getData());
         assertEquals("15:00", response.getHorario());
         assertEquals("Inspiracao do portfolio", response.getProjeto());
+        assertEquals(new BigDecimal("350.00"), response.getOrcamento());
         verify(agendamentoRepository).save(agendamento);
     }
 

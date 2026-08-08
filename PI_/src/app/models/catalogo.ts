@@ -66,6 +66,7 @@ export interface AgendamentoResumo {
   horario: string;
   status: StatusAgendamento;
   projeto?: string;
+  orcamento?: number | null;
   decididoPor?: OrigemDecisaoAgendamento | null;
 }
 

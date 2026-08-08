@@ -5,10 +5,12 @@ package com.pi.code_ink.service;
 
 import com.pi.code_ink.dto.AgendamentoRequest;
 import com.pi.code_ink.dto.AgendamentoResponse;
+import com.pi.code_ink.dto.AtualizarOrcamentoAgendamentoRequest;
 import com.pi.code_ink.dto.AtualizarStatusAgendamentoRequest;
 import com.pi.code_ink.entity.Agendamento;
 import com.pi.code_ink.entity.Usuario;
 import com.pi.code_ink.enums.OrigemDecisaoAgendamento;
+import com.pi.code_ink.exception.BusinessException;
 import com.pi.code_ink.exception.ConflictException;
 import com.pi.code_ink.exception.ForbiddenException;
 import com.pi.code_ink.exception.NotFoundException;
@@ -18,6 +20,7 @@ import com.pi.code_ink.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
@@ -84,24 +87,40 @@ public class AgendamentoService {
         return agendamentoMapper.toResponse(agendamentoAtualizado);
     }
 
+    public AgendamentoResponse atualizarOrcamento(
+            Long id,
+            AtualizarOrcamentoAgendamentoRequest request
+    ) {
+        Agendamento agendamento = buscarAgendamento(id);
+        return salvarOrcamento(agendamento, request.getOrcamento());
+    }
+
+    public AgendamentoResponse atualizarOrcamentoComoTatuador(
+            Long id,
+            AtualizarOrcamentoAgendamentoRequest request,
+            String emailUsuarioAutenticado
+    ) {
+        Usuario tatuador = buscarUsuarioAutenticado(emailUsuarioAutenticado);
+        Agendamento agendamento = buscarAgendamento(id);
+        validarTatuadorResponsavel(tatuador, agendamento);
+        return salvarOrcamento(agendamento, request.getOrcamento());
+    }
+
     public AgendamentoResponse atualizarStatusComoTatuador(
             Long id,
             AtualizarStatusAgendamentoRequest request,
             String emailUsuarioAutenticado
     ) {
         Usuario tatuador = buscarUsuarioAutenticado(emailUsuarioAutenticado);
-        Agendamento agendamento = agendamentoRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Agendamento nao encontrado com o id: " + id));
-
-        if (!tatuador.getNome().equalsIgnoreCase(agendamento.getArtista())) {
-            throw new ForbiddenException("O agendamento nao pertence ao tatuador autenticado.");
-        }
+        Agendamento agendamento = buscarAgendamento(id);
+        validarTatuadorResponsavel(tatuador, agendamento);
 
         if (!PENDENTE.equals(agendamento.getStatus())) {
             throw new ConflictException("O tatuador so pode decidir agendamentos pendentes.");
         }
 
         validarDecisaoPermitida(request.getStatus());
+        validarOrcamentoParaConfirmacao(agendamento, request.getStatus());
         agendamento.setStatus(request.getStatus());
         agendamento.setDecididoPor(OrigemDecisaoAgendamento.TATUADOR);
 
@@ -116,6 +135,7 @@ public class AgendamentoService {
     private void aplicarDecisaoDoAdmin(Agendamento agendamento, String novoStatus) {
         if (PENDENTE.equals(agendamento.getStatus())) {
             validarDecisaoPermitida(novoStatus);
+            validarOrcamentoParaConfirmacao(agendamento, novoStatus);
             agendamento.setStatus(novoStatus);
             agendamento.setDecididoPor(OrigemDecisaoAgendamento.ADMIN);
             return;
@@ -138,6 +158,52 @@ public class AgendamentoService {
     private void validarDecisaoPermitida(String novoStatus) {
         if (!CONFIRMADO.equals(novoStatus) && !CANCELADO.equals(novoStatus)) {
             throw new ConflictException("Apenas confirmar ou cancelar sao acoes permitidas.");
+        }
+    }
+
+    private AgendamentoResponse salvarOrcamento(Agendamento agendamento, BigDecimal orcamento) {
+        validarOrcamento(orcamento);
+        agendamento.setOrcamento(orcamento);
+        return agendamentoMapper.toResponse(agendamentoRepository.save(agendamento));
+    }
+
+    private void validarOrcamento(BigDecimal orcamento) {
+        if (orcamento == null) {
+            throw new BusinessException("O orcamento e obrigatorio.");
+        }
+        if (orcamento.signum() <= 0) {
+            throw new BusinessException("O orcamento deve ser maior que zero.");
+        }
+        if (orcamento.scale() > 2 || orcamento.precision() - orcamento.scale() > 8) {
+            throw new BusinessException(
+                    "O orcamento deve ter no maximo 8 digitos inteiros e 2 casas decimais."
+            );
+        }
+    }
+
+    private void validarOrcamentoParaConfirmacao(Agendamento agendamento, String novoStatus) {
+        if (CONFIRMADO.equals(novoStatus) && !orcamentoValido(agendamento.getOrcamento())) {
+            throw new ConflictException(
+                    "E necessario definir um orcamento antes de confirmar o agendamento."
+            );
+        }
+    }
+
+    private boolean orcamentoValido(BigDecimal orcamento) {
+        return orcamento != null
+                && orcamento.signum() > 0
+                && orcamento.scale() <= 2
+                && orcamento.precision() - orcamento.scale() <= 8;
+    }
+
+    private Agendamento buscarAgendamento(Long id) {
+        return agendamentoRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Agendamento nao encontrado com o id: " + id));
+    }
+
+    private void validarTatuadorResponsavel(Usuario tatuador, Agendamento agendamento) {
+        if (!tatuador.getNome().equalsIgnoreCase(agendamento.getArtista())) {
+            throw new ForbiddenException("O agendamento nao pertence ao tatuador autenticado.");
         }
     }
 

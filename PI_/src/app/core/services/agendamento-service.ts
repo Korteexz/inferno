@@ -121,6 +121,26 @@ export class AgendamentoService {
     );
   }
 
+  atualizarOrcamento(
+    id: number,
+    orcamento: number,
+  ): Observable<AgendamentoResumo> {
+    return this.http.patch<AgendamentoResumo>(
+      `${this.apiUrl}/${id}/orcamento`,
+      { orcamento },
+    );
+  }
+
+  atualizarOrcamentoComoTatuador(
+    id: number,
+    orcamento: number,
+  ): Observable<AgendamentoResumo> {
+    return this.http.patch<AgendamentoResumo>(
+      `${this.apiUrl}/tatuador/${id}/orcamento`,
+      { orcamento },
+    );
+  }
+
   buscarPorId(id: number): Observable<Agendamento> {
     return this.http.get<Agendamento>(
       `${this.apiUrl}/${id}`,

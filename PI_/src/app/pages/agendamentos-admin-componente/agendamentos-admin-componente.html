@@ -17,6 +17,7 @@
           <th scope="col">Tatuador</th>
           <th scope="col">Data</th>
           <th scope="col">Horário</th>
+          <th scope="col">Orçamento</th>
           <th scope="col">Status</th>
           <th scope="col">Ações</th>
         </tr>
@@ -29,6 +30,32 @@
             <td>{{ agendamento.artista }}</td>
             <td>{{ agendamento.data }}</td>
             <td>{{ agendamento.horario }}</td>
+            <td>
+              <div class="budget-editor">
+                <span class="budget-value">
+                  Orçamento: {{ formatarOrcamento(agendamento.orcamento) }}
+                </span>
+                <input
+                  #orcamentoInput
+                  class="budget-input"
+                  type="number"
+                  min="0.01"
+                  max="99999999.99"
+                  step="0.01"
+                  [value]="agendamento.orcamento ?? ''"
+                  [disabled]="estaAtualizando(agendamento.id)"
+                  [attr.aria-label]="'Orçamento do agendamento de ' + agendamento.cliente"
+                />
+                <button
+                  type="button"
+                  class="action-button action-button--budget"
+                  [disabled]="estaAtualizando(agendamento.id)"
+                  (click)="salvarOrcamento(agendamento.id, orcamentoInput.value)"
+                >
+                  Salvar orçamento
+                </button>
+              </div>
+            </td>
             <td>
               <span
                 class="status"
@@ -65,7 +92,7 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="6">Nenhum agendamento encontrado.</td>
+            <td colspan="7">Nenhum agendamento encontrado.</td>
           </tr>
         }
       </tbody>

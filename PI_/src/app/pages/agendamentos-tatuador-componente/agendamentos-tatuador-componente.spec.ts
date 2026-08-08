@@ -21,7 +21,10 @@ describe('AgendamentosTatuadorComponente', () => {
     httpTesting = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => httpTesting.verify());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    httpTesting.verify();
+  });
 
   it('deve listar os agendamentos entregues pela rota autenticada do tatuador', () => {
     const fixture = TestBed.createComponent(AgendamentosTatuadorComponente);
@@ -35,6 +38,7 @@ describe('AgendamentosTatuadorComponente', () => {
         data: '30/08/2026',
         horario: '14:00',
         status: 'Pendente',
+        orcamento: 500,
       },
     ]);
     fixture.detectChanges();
@@ -56,6 +60,7 @@ describe('AgendamentosTatuadorComponente', () => {
         data: '30/08/2026',
         horario: '14:00',
         status: 'Pendente',
+        orcamento: 500,
       },
     ]);
     fixture.detectChanges();
@@ -63,11 +68,13 @@ describe('AgendamentosTatuadorComponente', () => {
     const confirmar = fixture.nativeElement.querySelector(
       '.action-button--confirm',
     ) as HTMLButtonElement;
+    const confirmarAcao = vi.spyOn(window, 'confirm').mockReturnValue(true);
     confirmar.click();
 
     const request = httpTesting.expectOne(`${apiUrl}/tatuador/2/status`);
     expect(request.request.method).toBe('PATCH');
     expect(request.request.body).toEqual({ status: 'Confirmado' });
+    expect(confirmarAcao).toHaveBeenCalledWith('Deseja confirmar este agendamento?');
     request.flush({
       id: 2,
       cliente: 'Cliente A',
@@ -75,12 +82,15 @@ describe('AgendamentosTatuadorComponente', () => {
       data: '30/08/2026',
       horario: '14:00',
       status: 'Confirmado',
+      orcamento: 500,
       decididoPor: 'TATUADOR',
     });
     fixture.detectChanges();
 
     const linha = fixture.nativeElement.querySelector('tbody tr') as HTMLTableRowElement;
-    const botoes = Array.from(linha.querySelectorAll('button')) as HTMLButtonElement[];
+    const botoes = Array.from(
+      linha.querySelectorAll('.booking-actions button'),
+    ) as HTMLButtonElement[];
     expect(linha.textContent).toContain('Confirmado');
     expect(botoes.every((botao) => botao.disabled)).toBe(true);
   });
@@ -95,6 +105,7 @@ describe('AgendamentosTatuadorComponente', () => {
         data: '30/08/2026',
         horario: '10:00',
         status: 'Pendente',
+        orcamento: 500,
       },
       {
         id: 11,
@@ -128,7 +139,7 @@ describe('AgendamentosTatuadorComponente', () => {
 
     const linhas = Array.from(fixture.nativeElement.querySelectorAll('tbody tr')) as HTMLElement[];
     const botoesDaLinha = (linha: HTMLElement): HTMLButtonElement[] =>
-      Array.from(linha.querySelectorAll('button')) as HTMLButtonElement[];
+      Array.from(linha.querySelectorAll('.booking-actions button')) as HTMLButtonElement[];
 
     expect(botoesDaLinha(linhas[0]).every((botao) => !botao.disabled)).toBe(true);
     expect(linhas.slice(1).every((linha) => botoesDaLinha(linha).every((botao) => botao.disabled)))
@@ -152,6 +163,7 @@ describe('AgendamentosTatuadorComponente', () => {
     const cancelar = fixture.nativeElement.querySelector(
       '.action-button--cancel',
     ) as HTMLButtonElement;
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     cancelar.click();
 
     const request = httpTesting.expectOne(`${apiUrl}/tatuador/3/status`);
@@ -180,6 +192,7 @@ describe('AgendamentosTatuadorComponente', () => {
         data: '30/08/2026',
         horario: '14:00',
         status: 'Pendente',
+        orcamento: 500,
       },
     ]);
     fixture.detectChanges();
@@ -187,6 +200,7 @@ describe('AgendamentosTatuadorComponente', () => {
     const confirmar = fixture.nativeElement.querySelector(
       '.action-button--confirm',
     ) as HTMLButtonElement;
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     confirmar.click();
     httpTesting.expectOne(`${apiUrl}/tatuador/4/status`).flush(
       { message: 'Transição não permitida.' },
@@ -197,6 +211,76 @@ describe('AgendamentosTatuadorComponente', () => {
     expect(fixture.nativeElement.querySelector('tbody tr')?.textContent).toContain('Pendente');
     expect(confirmar.disabled).toBe(false);
     expect(fixture.nativeElement.textContent).toContain('Não foi possível atualizar');
+  });
+
+  it('deve salvar e exibir o orçamento sem recarregar a página', () => {
+    const fixture = TestBed.createComponent(AgendamentosTatuadorComponente);
+    httpTesting.expectOne(meusUrl).flush([
+      {
+        id: 5,
+        cliente: 'Cliente A',
+        artista: 'Artista A',
+        data: '30/08/2026',
+        horario: '14:00',
+        status: 'Pendente',
+        orcamento: null,
+      },
+    ]);
+    fixture.detectChanges();
+
+    const linha = fixture.nativeElement.querySelector('tbody tr') as HTMLTableRowElement;
+    const input = linha.querySelector('.budget-input') as HTMLInputElement;
+    const salvar = linha.querySelector('.action-button--budget') as HTMLButtonElement;
+    const confirmar = linha.querySelector('.action-button--confirm') as HTMLButtonElement;
+
+    expect(linha.textContent).toContain('Orçamento: não definido');
+    expect(confirmar.disabled).toBe(true);
+
+    input.value = '750.5';
+    salvar.click();
+
+    const request = httpTesting.expectOne(`${apiUrl}/tatuador/5/orcamento`);
+    expect(request.request.body).toEqual({ orcamento: 750.5 });
+    request.flush({
+      id: 5,
+      cliente: 'Cliente A',
+      artista: 'Artista A',
+      data: '30/08/2026',
+      horario: '14:00',
+      status: 'Pendente',
+      orcamento: 750.5,
+    });
+    fixture.detectChanges();
+
+    expect(linha.textContent).toContain('Orçamento: R$ 750,50');
+    expect(confirmar.disabled).toBe(false);
+  });
+
+  it('não deve cancelar antes da confirmação visual do usuário', () => {
+    const fixture = TestBed.createComponent(AgendamentosTatuadorComponente);
+    httpTesting.expectOne(meusUrl).flush([
+      {
+        id: 6,
+        cliente: 'Cliente A',
+        artista: 'Artista A',
+        data: '30/08/2026',
+        horario: '14:00',
+        status: 'Pendente',
+        orcamento: null,
+      },
+    ]);
+    fixture.detectChanges();
+
+    const confirmarAcao = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const cancelar = fixture.nativeElement.querySelector(
+      '.action-button--cancel',
+    ) as HTMLButtonElement;
+    cancelar.click();
+
+    expect(confirmarAcao).toHaveBeenCalledWith(
+      'Deseja cancelar este agendamento?\nEsta ação é irreversível.',
+    );
+    expect(httpTesting.match(`${apiUrl}/tatuador/6/status`)).toHaveLength(0);
   });
 
   it('deve mostrar estado vazio quando não houver agendamentos', () => {

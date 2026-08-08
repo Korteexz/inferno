@@ -33,6 +33,10 @@ export class AgendamentosAdminComponente {
       return;
     }
 
+    if (!this.confirmarAlteracaoStatus(status)) {
+      return;
+    }
+
     this.mensagemErroState.set(null);
     this.idsAtualizandoState.update((ids) => [...ids, id]);
 
@@ -56,18 +60,82 @@ export class AgendamentosAdminComponente {
     });
   }
 
+  protected salvarOrcamento(id: number, valorInformado: string): void {
+    if (this.idsAtualizandoState().includes(id)) {
+      return;
+    }
+
+    const orcamento = Number(valorInformado);
+    if (!this.orcamentoValido(orcamento)) {
+      this.mensagemErroState.set(
+        'Informe um orçamento maior que zero, com no máximo 2 casas decimais.',
+      );
+      return;
+    }
+
+    this.mensagemErroState.set(null);
+    this.idsAtualizandoState.update((ids) => [...ids, id]);
+    this.agendamentoService.atualizarOrcamento(id, orcamento).subscribe({
+      next: (agendamentoAtualizado) => {
+        this.atualizarAgendamentoLocal(agendamentoAtualizado);
+        this.finalizarAtualizacao(id);
+      },
+      error: () => {
+        this.mensagemErroState.set(
+          'Não foi possível salvar o orçamento. Verifique o valor e tente novamente.',
+        );
+        this.finalizarAtualizacao(id);
+      },
+    });
+  }
+
+  protected formatarOrcamento(orcamento: number | null | undefined): string {
+    if (!this.orcamentoValido(orcamento)) {
+      return 'não definido';
+    }
+
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+    })
+      .format(orcamento)
+      .replace(/\s/g, ' ');
+  }
+
   protected estaAtualizando(id: number): boolean {
     return this.idsAtualizando().includes(id);
   }
 
   protected podeConfirmar(agendamento: AgendamentoResumo): boolean {
-    return agendamento.status === 'Pendente';
+    return agendamento.status === 'Pendente' && this.orcamentoValido(agendamento.orcamento);
   }
 
   protected podeCancelar(agendamento: AgendamentoResumo): boolean {
     return (
       agendamento.status === 'Pendente' ||
       (agendamento.status === 'Confirmado' && agendamento.decididoPor === 'TATUADOR')
+    );
+  }
+
+  private atualizarAgendamentoLocal(agendamentoAtualizado: AgendamentoResumo): void {
+    this.agendamentosState.update((agendamentos) =>
+      agendamentos.map((agendamento) =>
+        agendamento.id === agendamentoAtualizado.id ? agendamentoAtualizado : agendamento,
+      ),
+    );
+  }
+
+  private orcamentoValido(orcamento: number | null | undefined): orcamento is number {
+    return typeof orcamento === 'number' && Number.isFinite(orcamento) && orcamento > 0;
+  }
+
+  private confirmarAlteracaoStatus(status: StatusAgendamento): boolean {
+    if (status === 'Confirmado') {
+      return window.confirm('Deseja confirmar este agendamento?');
+    }
+
+    return window.confirm(
+      'Deseja cancelar este agendamento?\nEsta ação é irreversível.',
     );
   }
 

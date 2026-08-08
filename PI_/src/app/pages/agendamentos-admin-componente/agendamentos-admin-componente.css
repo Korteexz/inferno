@@ -75,6 +75,30 @@ tbody tr:last-child td {
   gap: 0.5rem;
 }
 
+.budget-editor {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 9.5rem;
+}
+
+.budget-value {
+  color: var(--text-secondary);
+}
+
+.budget-input {
+  width: 100%;
+  min-height: 2.15rem;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-soft);
+  color: var(--text-primary);
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+}
+
+.action-button--budget {
+  width: 100%;
+}
+
 .action-button {
   min-height: 2.15rem;
   border: 1px solid var(--border-strong);

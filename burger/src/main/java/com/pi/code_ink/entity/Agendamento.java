@@ -11,6 +11,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+
 @Entity
 @Table(name = "agendamentos")
 @Getter
@@ -30,6 +32,9 @@ public class Agendamento {
     private String horario;
     private String status;
     private String projeto;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal orcamento;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "decidido_por", length = 20)

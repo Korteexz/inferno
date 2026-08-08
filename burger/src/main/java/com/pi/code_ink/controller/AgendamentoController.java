@@ -5,6 +5,7 @@ package com.pi.code_ink.controller;
 
 import com.pi.code_ink.dto.AgendamentoRequest;
 import com.pi.code_ink.dto.AgendamentoResponse;
+import com.pi.code_ink.dto.AtualizarOrcamentoAgendamentoRequest;
 import com.pi.code_ink.dto.AtualizarStatusAgendamentoRequest;
 import com.pi.code_ink.service.AgendamentoService;
 import jakarta.validation.Valid;
@@ -60,6 +61,14 @@ public class AgendamentoController {
         return ResponseEntity.ok(agendamentoService.atualizarStatus(id, request));
     }
 
+    @PatchMapping("/{id}/orcamento")
+    public ResponseEntity<AgendamentoResponse> atualizarOrcamento(
+            @PathVariable Long id,
+            @Valid @RequestBody AtualizarOrcamentoAgendamentoRequest request
+    ) {
+        return ResponseEntity.ok(agendamentoService.atualizarOrcamento(id, request));
+    }
+
     @PatchMapping("/tatuador/{id}/status")
     public ResponseEntity<AgendamentoResponse> atualizarStatusComoTatuador(
             @PathVariable Long id,
@@ -68,6 +77,21 @@ public class AgendamentoController {
     ) {
         return ResponseEntity.ok(
                 agendamentoService.atualizarStatusComoTatuador(id, request, principal.getName())
+        );
+    }
+
+    @PatchMapping("/tatuador/{id}/orcamento")
+    public ResponseEntity<AgendamentoResponse> atualizarOrcamentoComoTatuador(
+            @PathVariable Long id,
+            @Valid @RequestBody AtualizarOrcamentoAgendamentoRequest request,
+            Principal principal
+    ) {
+        return ResponseEntity.ok(
+                agendamentoService.atualizarOrcamentoComoTatuador(
+                        id,
+                        request,
+                        principal.getName()
+                )
         );
     }
 

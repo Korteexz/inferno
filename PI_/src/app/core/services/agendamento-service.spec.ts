@@ -225,6 +225,40 @@ describe('AgendamentoService', () => {
     expect(agendamentoAtualizado?.decididoPor).toBe('TATUADOR');
   });
 
+  it('deve atualizar o orçamento pela rota do Admin', () => {
+    service.atualizarOrcamento(3, 500).subscribe();
+
+    const request = httpTesting.expectOne(`${apiUrl}/3/orcamento`);
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ orcamento: 500 });
+    request.flush({
+      id: 3,
+      cliente: 'Cliente A',
+      artista: 'Artista A',
+      data: '31/08/2026',
+      horario: '10:00',
+      status: 'Pendente',
+      orcamento: 500,
+    });
+  });
+
+  it('deve atualizar o orçamento pela rota exclusiva do tatuador', () => {
+    service.atualizarOrcamentoComoTatuador(8, 750.5).subscribe();
+
+    const request = httpTesting.expectOne(`${apiUrl}/tatuador/8/orcamento`);
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ orcamento: 750.5 });
+    request.flush({
+      id: 8,
+      cliente: 'Cliente A',
+      artista: 'Artista A',
+      data: '31/08/2026',
+      horario: '10:00',
+      status: 'Pendente',
+      orcamento: 750.5,
+    });
+  });
+
   it('deve retornar lista local vazia quando não existem dados salvos', () => {
     const agendamentos = service.listarResumosLocais();
 
