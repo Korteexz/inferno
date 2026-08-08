@@ -26,5 +26,6 @@ public class AgendamentoResponse {
     private String status;
     private String projeto;
     private BigDecimal orcamento;
+    private boolean possuiImagemReferencia;
     private OrigemDecisaoAgendamento decididoPor;
 }

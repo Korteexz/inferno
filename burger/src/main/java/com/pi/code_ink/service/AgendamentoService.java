@@ -7,9 +7,11 @@ import com.pi.code_ink.dto.AgendamentoRequest;
 import com.pi.code_ink.dto.AgendamentoResponse;
 import com.pi.code_ink.dto.AtualizarOrcamentoAgendamentoRequest;
 import com.pi.code_ink.dto.AtualizarStatusAgendamentoRequest;
+import com.pi.code_ink.dto.ImagemReferenciaDownload;
 import com.pi.code_ink.entity.Agendamento;
 import com.pi.code_ink.entity.Usuario;
 import com.pi.code_ink.enums.OrigemDecisaoAgendamento;
+import com.pi.code_ink.enums.Role;
 import com.pi.code_ink.exception.BusinessException;
 import com.pi.code_ink.exception.ConflictException;
 import com.pi.code_ink.exception.ForbiddenException;
@@ -19,6 +21,8 @@ import com.pi.code_ink.repository.AgendamentoRepository;
 import com.pi.code_ink.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -36,6 +40,7 @@ public class AgendamentoService {
     private final AgendamentoRepository agendamentoRepository;
     private final AgendamentoMapper agendamentoMapper;
     private final UsuarioRepository usuarioRepository;
+    private final ImagemReferenciaStorageService imagemReferenciaStorageService;
 
     public List<AgendamentoResponse> listarTodos() {
         return agendamentoRepository.findAll().stream()
@@ -85,6 +90,68 @@ public class AgendamentoService {
 
         Agendamento agendamentoAtualizado = agendamentoRepository.save(agendamento);
         return agendamentoMapper.toResponse(agendamentoAtualizado);
+    }
+
+    @Transactional
+    public AgendamentoResponse salvarImagemReferencia(
+            Long id,
+            List<MultipartFile> imagens,
+            String emailUsuarioAutenticado
+    ) {
+        if (imagens == null || imagens.size() != 1) {
+            throw new BusinessException("Envie exatamente uma imagem de referencia.");
+        }
+
+        Usuario cliente = buscarUsuarioAutenticado(emailUsuarioAutenticado);
+        if (cliente.getPerfil() != Role.CLIENTE) {
+            throw new ForbiddenException("Apenas o cliente pode enviar a imagem de referencia.");
+        }
+
+        Agendamento agendamento = agendamentoRepository.findByIdParaAtualizacao(id)
+                .orElseThrow(() -> new NotFoundException(
+                        "Agendamento nao encontrado com o id: " + id
+                ));
+        validarClienteResponsavel(cliente, agendamento);
+
+        if (agendamento.getImagemReferenciaArquivo() != null) {
+            throw new ConflictException("O agendamento ja possui uma imagem de referencia.");
+        }
+
+        ImagemReferenciaStorageService.ArquivoArmazenado arquivo =
+                imagemReferenciaStorageService.salvar(imagens.get(0));
+        agendamento.setImagemReferenciaArquivo(arquivo.identificador());
+        agendamento.setImagemReferenciaMimeType(arquivo.mimeType());
+        agendamento.setImagemReferenciaNomeOriginal(arquivo.nomeOriginal());
+
+        try {
+            Agendamento atualizado = agendamentoRepository.saveAndFlush(agendamento);
+            return agendamentoMapper.toResponse(atualizado);
+        } catch (RuntimeException exception) {
+            imagemReferenciaStorageService.excluir(arquivo.identificador());
+            throw exception;
+        }
+    }
+
+    public ImagemReferenciaDownload buscarImagemReferencia(
+            Long id,
+            String emailUsuarioAutenticado
+    ) {
+        Usuario usuario = buscarUsuarioAutenticado(emailUsuarioAutenticado);
+        Agendamento agendamento = buscarAgendamento(id);
+        validarAcessoImagemReferencia(usuario, agendamento);
+
+        if (agendamento.getImagemReferenciaArquivo() == null) {
+            throw new NotFoundException("O agendamento nao possui imagem de referencia.");
+        }
+
+        ImagemReferenciaStorageService.ArquivoCarregado arquivo =
+                imagemReferenciaStorageService.carregar(agendamento.getImagemReferenciaArquivo());
+        return new ImagemReferenciaDownload(
+                arquivo.conteudo(),
+                agendamento.getImagemReferenciaMimeType(),
+                agendamento.getImagemReferenciaNomeOriginal(),
+                arquivo.tamanho()
+        );
     }
 
     public AgendamentoResponse atualizarOrcamento(
@@ -204,6 +271,24 @@ public class AgendamentoService {
     private void validarTatuadorResponsavel(Usuario tatuador, Agendamento agendamento) {
         if (!tatuador.getNome().equalsIgnoreCase(agendamento.getArtista())) {
             throw new ForbiddenException("O agendamento nao pertence ao tatuador autenticado.");
+        }
+    }
+
+    private void validarClienteResponsavel(Usuario cliente, Agendamento agendamento) {
+        if (!cliente.getNome().equalsIgnoreCase(agendamento.getCliente())) {
+            throw new ForbiddenException("O agendamento nao pertence ao cliente autenticado.");
+        }
+    }
+
+    private void validarAcessoImagemReferencia(Usuario usuario, Agendamento agendamento) {
+        boolean acessoPermitido = switch (usuario.getPerfil()) {
+            case ADMIN -> true;
+            case CLIENTE -> usuario.getNome().equalsIgnoreCase(agendamento.getCliente());
+            case TATUADOR -> usuario.getNome().equalsIgnoreCase(agendamento.getArtista());
+        };
+
+        if (!acessoPermitido) {
+            throw new ForbiddenException("Acesso negado a imagem de referencia deste agendamento.");
         }
     }
 

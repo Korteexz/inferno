@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { AgendamentoService } from '../../core/services/agendamento-service';
 import type { AgendamentoResumo, StatusAgendamento } from '../../models/catalogo';
@@ -12,6 +13,7 @@ import type { AgendamentoResumo, StatusAgendamento } from '../../models/catalogo
 })
 export class AgendamentosAdminComponente {
   private readonly agendamentoService = inject(AgendamentoService);
+  private readonly destroyRef = inject(DestroyRef);
 
   private readonly agendamentosState = signal<readonly AgendamentoResumo[]>([]);
   private readonly idsAtualizandoState = signal<readonly number[]>([]);
@@ -20,8 +22,13 @@ export class AgendamentosAdminComponente {
   protected readonly agendamentos = this.agendamentosState.asReadonly();
   protected readonly idsAtualizando = this.idsAtualizandoState.asReadonly();
   protected readonly mensagemErro = this.mensagemErroState.asReadonly();
+  protected readonly idReferenciaCarregando = signal<number | null>(null);
+  protected readonly referenciaAberta = signal<{ readonly id: number; readonly url: string } | null>(
+    null,
+  );
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.fecharReferencia());
     this.agendamentoService.listarResumos().subscribe({
       next: (agendamentos) => this.agendamentosState.set(agendamentos),
       error: () => this.agendamentosState.set([]),
@@ -58,6 +65,33 @@ export class AgendamentosAdminComponente {
         this.finalizarAtualizacao(id);
       },
     });
+  }
+
+  protected verReferencia(id: number): void {
+    if (this.idReferenciaCarregando() !== null) return;
+
+    this.idReferenciaCarregando.set(id);
+    this.mensagemErroState.set(null);
+    this.agendamentoService
+      .buscarImagemReferencia(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+      next: (imagem) => {
+        this.fecharReferencia();
+        this.referenciaAberta.set({ id, url: URL.createObjectURL(imagem) });
+        this.idReferenciaCarregando.set(null);
+      },
+      error: () => {
+        this.mensagemErroState.set('Não foi possível carregar a imagem de referência.');
+        this.idReferenciaCarregando.set(null);
+      },
+      });
+  }
+
+  protected fecharReferencia(): void {
+    const referencia = this.referenciaAberta();
+    if (referencia) URL.revokeObjectURL(referencia.url);
+    this.referenciaAberta.set(null);
   }
 
   protected salvarOrcamento(id: number, valorInformado: string): void {

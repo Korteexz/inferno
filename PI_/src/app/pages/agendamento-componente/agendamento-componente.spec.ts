@@ -11,6 +11,14 @@ describe('AgendamentoComponente', () => {
 
   beforeEach(async () => {
     localStorage.clear();
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: vi.fn(() => 'blob:preview-referencia'),
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      value: vi.fn(),
+    });
 
     await TestBed.configureTestingModule({
       imports: [AgendamentoComponente],
@@ -22,6 +30,89 @@ describe('AgendamentoComponente', () => {
     }).compileComponents();
 
     httpTesting = TestBed.inject(HttpTestingController);
+  });
+
+  it('deve mostrar preview, permitir trocar/remover e validar a imagem no frontend', () => {
+    const fixture = TestBed.createComponent(AgendamentoComponente);
+    fixture.detectChanges();
+    responderCatalogo(httpTesting);
+    fixture.detectChanges();
+
+    const opcoes = fixture.nativeElement.querySelectorAll(
+      '.option-grid button',
+    ) as NodeListOf<HTMLButtonElement>;
+    opcoes[1].click();
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector('#imagem-referencia') as HTMLInputElement;
+    selecionarArquivo(input, new File(['primeira'], 'primeira.png', { type: 'image/png' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.reference-preview')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('primeira.png');
+
+    selecionarArquivo(input, new File(['segunda'], 'segunda.webp', { type: 'image/webp' }));
+    fixture.detectChanges();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview-referencia');
+    expect(fixture.nativeElement.textContent).toContain('segunda.webp');
+
+    (fixture.nativeElement.querySelector('.reference-preview button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.reference-preview')).toBeNull();
+
+    const grande = new File(['x'], 'grande.jpg', { type: 'image/jpeg' });
+    Object.defineProperty(grande, 'size', { value: 50 * 1024 * 1024 + 1 });
+    selecionarArquivo(input, grande);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('no máximo 50 MB');
+
+    selecionarArquivo(input, new File(['<svg/>'], 'vetor.svg', { type: 'image/svg+xml' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('JPG, JPEG, PNG ou WEBP');
+  });
+
+  it('deve criar pelo fluxo padrão e enviar a imagem em uma chamada separada', () => {
+    const fixture = TestBed.createComponent(AgendamentoComponente);
+    fixture.detectChanges();
+    responderCatalogo(httpTesting);
+    fixture.detectChanges();
+
+    const opcoes = fixture.nativeElement.querySelectorAll(
+      '.option-grid button',
+    ) as NodeListOf<HTMLButtonElement>;
+    opcoes[1].click();
+    fixture.detectChanges();
+    const descricao = fixture.nativeElement.querySelector('textarea') as HTMLTextAreaElement;
+    descricao.value = 'Flores no antebraço';
+    descricao.dispatchEvent(new Event('input', { bubbles: true }));
+    const imagem = new File(['imagem'], 'flores.jpg', { type: 'image/jpeg' });
+    selecionarArquivo(
+      fixture.nativeElement.querySelector('#imagem-referencia') as HTMLInputElement,
+      imagem,
+    );
+    fixture.detectChanges();
+    avancar(fixture.nativeElement);
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.artist-options button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    avancar(fixture.nativeElement);
+    fixture.detectChanges();
+    preencherDataHorario(fixture.nativeElement, '2026-09-04');
+    fixture.detectChanges();
+    confirmar(fixture.nativeElement);
+
+    const criacao = httpTesting.expectOne('http://localhost:8080/api/agendamentos');
+    expect(criacao.request.body).not.toHaveProperty('imagem');
+    criacao.flush({ id: 20, ...criacao.request.body, possuiImagemReferencia: false });
+
+    const upload = httpTesting.expectOne(
+      'http://localhost:8080/api/agendamentos/20/referencia',
+    );
+    expect(upload.request.method).toBe('POST');
+    expect((upload.request.body as FormData).getAll('imagem')).toEqual([imagem]);
+    upload.flush({ id: 20, ...criacao.request.body, possuiImagemReferencia: true });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.confirmation')).not.toBeNull();
   });
 
   afterEach(() => {
@@ -106,6 +197,7 @@ describe('AgendamentoComponente', () => {
     expect(elemento.querySelector('.booking-panel h2')?.textContent).toContain('Data e horário');
     expect(elemento.querySelectorAll('.steps li')).toHaveLength(2);
     expect(elemento.querySelector('.booking-context')?.textContent).toContain('Leão Realista');
+    expect(elemento.querySelector('#imagem-referencia')).toBeNull();
     expect(
       (elemento.querySelector('.booking-navigation .button--ghost') as HTMLButtonElement).disabled,
     ).toBe(true);
@@ -136,6 +228,8 @@ describe('AgendamentoComponente', () => {
 
     descricao.value = 'Ramo de flores em fine line';
     descricao.dispatchEvent(new Event('input', { bubbles: true }));
+    const imagem = new File(['imagem'], 'flores.png', { type: 'image/png' });
+    selecionarArquivo(elemento.querySelector('#imagem-referencia') as HTMLInputElement, imagem);
     harness.detectChanges();
     avancar(elemento);
     harness.detectChanges();
@@ -159,6 +253,11 @@ describe('AgendamentoComponente', () => {
       projeto: 'Referência própria: Ramo de flores em fine line',
     });
     request.flush({ id: 7, ...request.request.body });
+    const upload = httpTesting.expectOne(
+      'http://localhost:8080/api/agendamentos/7/referencia',
+    );
+    expect((upload.request.body as FormData).getAll('imagem')).toEqual([imagem]);
+    upload.flush({ id: 7, ...request.request.body, possuiImagemReferencia: true });
   });
 
   it('deve pular a referencia quando vier de uma flash tattoo', async () => {
@@ -180,6 +279,7 @@ describe('AgendamentoComponente', () => {
     harness.detectChanges();
     expect(elemento.querySelector('.artist-options')).not.toBeNull();
     expect(elemento.querySelector('textarea')).toBeNull();
+    expect(elemento.querySelector('#imagem-referencia')).toBeNull();
 
     avancar(elemento);
     harness.detectChanges();
@@ -248,6 +348,11 @@ function preencherDataHorario(elemento: HTMLElement, data: string): void {
 
 function confirmar(elemento: HTMLElement): void {
   avancar(elemento);
+}
+
+function selecionarArquivo(input: HTMLInputElement, arquivo: File): void {
+  Object.defineProperty(input, 'files', { configurable: true, value: [arquivo] });
+  input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 function responderCatalogo(httpTesting: HttpTestingController): void {

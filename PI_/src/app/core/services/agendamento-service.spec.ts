@@ -201,6 +201,39 @@ describe('AgendamentoService', () => {
     });
   });
 
+  it('deve enviar uma única imagem de referência em multipart após a criação', () => {
+    const imagem = new File(['imagem'], 'referencia.webp', { type: 'image/webp' });
+
+    service.enviarImagemReferencia(5, imagem).subscribe();
+
+    const request = httpTesting.expectOne(`${apiUrl}/5/referencia`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toBeInstanceOf(FormData);
+    expect((request.request.body as FormData).getAll('imagem')).toEqual([imagem]);
+    request.flush({
+      id: 5,
+      cliente: 'Cliente A',
+      artista: 'Artista A',
+      data: '30/08/2026',
+      horario: '14:00',
+      status: 'Pendente',
+      possuiImagemReferencia: true,
+    });
+  });
+
+  it('deve carregar a imagem de referência como blob somente quando solicitado', () => {
+    let resultado: Blob | undefined;
+    service.buscarImagemReferencia(5).subscribe((imagem) => (resultado = imagem));
+
+    const request = httpTesting.expectOne(`${apiUrl}/5/referencia`);
+    expect(request.request.method).toBe('GET');
+    expect(request.request.responseType).toBe('blob');
+    const imagem = new Blob(['imagem'], { type: 'image/png' });
+    request.flush(imagem);
+
+    expect(resultado?.type).toBe('image/png');
+  });
+
   it('deve atualizar o status pela rota exclusiva do tatuador', () => {
     let agendamentoAtualizado: AgendamentoResumo | undefined;
 

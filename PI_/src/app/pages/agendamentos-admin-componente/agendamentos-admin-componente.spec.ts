@@ -12,6 +12,14 @@ describe('AgendamentosAdminComponente', () => {
 
   beforeEach(async () => {
     localStorage.clear();
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: vi.fn(() => 'blob:referencia-admin'),
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      value: vi.fn(),
+    });
 
     await TestBed.configureTestingModule({
       imports: [AgendamentosAdminComponente],
@@ -164,6 +172,49 @@ describe('AgendamentosAdminComponente', () => {
       'Não foi possível atualizar o status do agendamento. Tente novamente.',
     );
     expect(botaoConfirmar.disabled).toBe(false);
+  });
+
+  it('deve buscar a referência privada somente após o clique do Admin', () => {
+    const fixture = TestBed.createComponent(AgendamentosAdminComponente);
+    httpTesting.expectOne(apiUrl).flush([
+      {
+        id: 9,
+        cliente: 'Cliente A',
+        artista: 'Artista A',
+        data: '30/08/2026',
+        horario: '14:00',
+        status: 'Pendente',
+        possuiImagemReferencia: true,
+      },
+      {
+        id: 10,
+        cliente: 'Cliente B',
+        artista: 'Artista B',
+        data: '31/08/2026',
+        horario: '15:00',
+        status: 'Pendente',
+        possuiImagemReferencia: false,
+      },
+    ]);
+    fixture.detectChanges();
+
+    expect(httpTesting.match(`${apiUrl}/9/referencia`)).toHaveLength(0);
+    expect(fixture.nativeElement.textContent).toContain('Sem imagem');
+    const botao = Array.from(
+      fixture.nativeElement.querySelectorAll('.action-button'),
+    ).find((item) => (item as HTMLButtonElement).textContent?.includes('Ver referência')) as
+      | HTMLButtonElement
+      | undefined;
+    expect(botao).toBeTruthy();
+    botao?.click();
+
+    const request = httpTesting.expectOne(`${apiUrl}/9/referencia`);
+    expect(request.request.responseType).toBe('blob');
+    request.flush(new Blob(['imagem'], { type: 'image/jpeg' }));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.reference-viewer img')).not.toBeNull();
+    expect(URL.createObjectURL).toHaveBeenCalledOnce();
   });
 
   it('deve salvar e exibir o orçamento sem recarregar a página', () => {

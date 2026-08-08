@@ -68,6 +68,7 @@ export interface AgendamentoResumo {
   projeto?: string;
   orcamento?: number | null;
   decididoPor?: OrigemDecisaoAgendamento | null;
+  possuiImagemReferencia?: boolean;
 }
 
 export interface NovoAgendamentoPayload {

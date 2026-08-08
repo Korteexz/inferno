@@ -13,12 +13,52 @@ describe('AgendamentosTatuadorComponente', () => {
   let httpTesting: HttpTestingController;
 
   beforeEach(async () => {
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: vi.fn(() => 'blob:referencia-tatuador'),
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      value: vi.fn(),
+    });
     await TestBed.configureTestingModule({
       imports: [AgendamentosTatuadorComponente],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
 
     httpTesting = TestBed.inject(HttpTestingController);
+  });
+
+  it('deve buscar a referência somente quando o tatuador solicitar', () => {
+    const fixture = TestBed.createComponent(AgendamentosTatuadorComponente);
+    httpTesting.expectOne(meusUrl).flush([
+      {
+        id: 15,
+        cliente: 'Cliente A',
+        artista: 'Artista A',
+        data: '30/08/2026',
+        horario: '14:00',
+        status: 'Pendente',
+        possuiImagemReferencia: true,
+      },
+    ]);
+    fixture.detectChanges();
+
+    expect(httpTesting.match(`${apiUrl}/15/referencia`)).toHaveLength(0);
+    const botao = Array.from(
+      fixture.nativeElement.querySelectorAll('.action-button'),
+    ).find((item) => (item as HTMLButtonElement).textContent?.includes('Ver referência')) as
+      | HTMLButtonElement
+      | undefined;
+    botao?.click();
+
+    const request = httpTesting.expectOne(`${apiUrl}/15/referencia`);
+    expect(request.request.responseType).toBe('blob');
+    request.flush(new Blob(['imagem'], { type: 'image/png' }));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.reference-viewer img')).not.toBeNull();
+    expect(URL.createObjectURL).toHaveBeenCalledOnce();
   });
 
   afterEach(() => {

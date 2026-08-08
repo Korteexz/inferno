@@ -32,6 +32,7 @@ public class AgendamentoMapper {
                 .status(entity.getStatus())
                 .projeto(entity.getProjeto())
                 .orcamento(entity.getOrcamento())
+                .possuiImagemReferencia(entity.getImagemReferenciaArquivo() != null)
                 .decididoPor(entity.getDecididoPor())
                 .build();
     }

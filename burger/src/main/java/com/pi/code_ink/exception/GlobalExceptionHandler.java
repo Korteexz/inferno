@@ -66,7 +66,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<Map<String, Object>> handleMaxUploadSize(MaxUploadSizeExceededException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(buildBody("A imagem deve ter no máximo 5 MB.", HttpStatus.BAD_REQUEST));
+                .body(buildBody("O arquivo deve ter no máximo 50 MB.", HttpStatus.BAD_REQUEST));
     }
 
     @ExceptionHandler(UnauthorizedException.class)

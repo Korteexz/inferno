@@ -36,7 +36,8 @@ class AgendamentoServiceTest {
         agendamentoService = new AgendamentoService(
                 agendamentoRepository,
                 new AgendamentoMapper(),
-                usuarioRepository
+                usuarioRepository,
+                mock(ImagemReferenciaStorageService.class)
         );
     }
 

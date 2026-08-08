@@ -36,6 +36,15 @@ public class Agendamento {
     @Column(precision = 10, scale = 2)
     private BigDecimal orcamento;
 
+    @Column(name = "imagem_referencia_arquivo", length = 50)
+    private String imagemReferenciaArquivo;
+
+    @Column(name = "imagem_referencia_mime_type", length = 50)
+    private String imagemReferenciaMimeType;
+
+    @Column(name = "imagem_referencia_nome_original", length = 255)
+    private String imagemReferenciaNomeOriginal;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "decidido_por", length = 20)
     private OrigemDecisaoAgendamento decididoPor;

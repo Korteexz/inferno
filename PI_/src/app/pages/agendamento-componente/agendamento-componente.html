@@ -52,7 +52,7 @@
               <button
                 type="button"
                 [class.is-selected]="opcao() === 'portfolio'"
-                (click)="opcao.set('portfolio')"
+                (click)="selecionarOpcao('portfolio')"
               >
                 <span></span><strong>Escolher uma tattoo do portfólio</strong
                 ><small>Use um trabalho do catálogo como inspiração.</small>
@@ -60,10 +60,10 @@
               <button
                 type="button"
                 [class.is-selected]="opcao() === 'referencia'"
-                (click)="opcao.set('referencia')"
+                (click)="selecionarOpcao('referencia')"
               >
                 <span></span><strong>Tenho uma ideia ou referência</strong
-                ><small>Descreva seu projeto e envie referências posteriormente.</small>
+                ><small>Descreva seu projeto e, se quiser, envie uma imagem.</small>
               </button>
             </div>
           } @else {
@@ -82,6 +82,40 @@
               ></textarea>
               <small>Essa descrição será enviada ao estúdio junto com o agendamento.</small>
             </label>
+
+            <div class="reference-details reference-upload">
+              <label for="imagem-referencia">Imagem de referência (opcional)</label>
+              <input
+                #imagemInput
+                id="imagem-referencia"
+                type="file"
+                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                (change)="atualizarImagemReferencia($event)"
+              />
+              <small>Uma imagem JPG, JPEG, PNG ou WEBP, de até 50 MB.</small>
+
+              @if (erroImagemReferencia()) {
+                <p role="alert">{{ erroImagemReferencia() }}</p>
+              }
+
+              @if (previewImagemReferencia()) {
+                <div class="reference-preview">
+                  <img
+                    class="ref-img"
+                    [src]="previewImagemReferencia()"
+                    alt="Prévia da imagem de referência"
+                  />
+                  <span>{{ imagemReferencia()?.name }}</span>
+                  <button
+                    type="button"
+                    class="button button--ghost"
+                    (click)="removerImagemReferencia(imagemInput)"
+                  >
+                    Remover imagem
+                  </button>
+                </div>
+              }
+            </div>
           }
         }
         @case (1) {
@@ -140,6 +174,10 @@
             <div class="confirmation__icon">✓</div>
             <h2>Solicitação enviada!</h2>
             <p>Seu pedido foi enviado ao estúdio e já está disponível na área administrativa.</p>
+
+            @if (avisoImagemReferencia()) {
+              <p class="reference-warning" role="alert">{{ avisoImagemReferencia() }}</p>
+            }
 
             <dl>
               <div>

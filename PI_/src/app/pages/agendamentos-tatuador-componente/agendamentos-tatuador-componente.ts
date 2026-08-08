@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
 import { AgendamentoService } from '../../core/services/agendamento-service';
@@ -13,15 +14,48 @@ import type { AgendamentoResumo, StatusAgendamento } from '../../models/catalogo
 })
 export class AgendamentosTatuadorComponente {
   private readonly agendamentoService = inject(AgendamentoService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly agendamentosState = signal<readonly AgendamentoResumo[]>([]);
   private readonly idsAtualizandoState = signal<readonly number[]>([]);
 
   protected readonly agendamentos = this.agendamentosState.asReadonly();
   protected readonly carregando = signal(true);
   protected readonly mensagemErro = signal('');
+  protected readonly idReferenciaCarregando = signal<number | null>(null);
+  protected readonly referenciaAberta = signal<{ readonly id: number; readonly url: string } | null>(
+    null,
+  );
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.fecharReferencia());
     this.carregar();
+  }
+
+  protected verReferencia(id: number): void {
+    if (this.idReferenciaCarregando() !== null) return;
+
+    this.idReferenciaCarregando.set(id);
+    this.mensagemErro.set('');
+    this.agendamentoService
+      .buscarImagemReferencia(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+      next: (imagem) => {
+        this.fecharReferencia();
+        this.referenciaAberta.set({ id, url: URL.createObjectURL(imagem) });
+        this.idReferenciaCarregando.set(null);
+      },
+      error: () => {
+        this.mensagemErro.set('Não foi possível carregar a imagem de referência.');
+        this.idReferenciaCarregando.set(null);
+      },
+      });
+  }
+
+  protected fecharReferencia(): void {
+    const referencia = this.referenciaAberta();
+    if (referencia) URL.revokeObjectURL(referencia.url);
+    this.referenciaAberta.set(null);
   }
 
   protected atualizarStatus(id: number, status: StatusAgendamento): void {

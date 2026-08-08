@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
-import { combineLatest, forkJoin } from 'rxjs';
+import { catchError, combineLatest, forkJoin, of, switchMap } from 'rxjs';
 import { HeaderComponent } from '../../shared/header-component/header-component';
 import { ImagemApiPipe } from '../../shared/imagem-api-pipe/imagem-api-pipe';
 import { AgendamentoService } from '../../core/services/agendamento-service';
@@ -40,6 +40,7 @@ interface EtapaVisivel {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AgendamentoComponente implements OnInit {
+  private readonly tamanhoMaximoImagem = 50 * 1024 * 1024;
   private readonly nomesEtapas: Record<EtapaAgendamento, string> = {
     0: 'Projeto',
     1: 'Tatuador',
@@ -79,6 +80,10 @@ export class AgendamentoComponente implements OnInit {
   protected readonly portfolioSelecionado = signal<TrabalhoPortfolio | null>(null);
   protected readonly flashSelecionada = signal<FlashTattoo | null>(null);
   protected readonly descricaoReferencia = signal('');
+  protected readonly imagemReferencia = signal<File | null>(null);
+  protected readonly previewImagemReferencia = signal('');
+  protected readonly erroImagemReferencia = signal('');
+  protected readonly avisoImagemReferencia = signal('');
   protected readonly artistaId = signal<number | null>(null);
   protected readonly data = signal('');
   protected readonly horario = signal('');
@@ -103,6 +108,10 @@ export class AgendamentoComponente implements OnInit {
       projeto: this.descricaoProjeto(),
     };
   });
+
+  constructor() {
+    this.destroyRef.onDestroy(() => this.revogarPreviewImagem());
+  }
 
   ngOnInit(): void {
     combineLatest([
@@ -178,9 +187,28 @@ export class AgendamentoComponente implements OnInit {
     this.salvandoAgendamento = true;
     this.erroAgendamento.set('');
 
-    this.agendamentoService.cadastrarAgendamento(payload).subscribe({
+    this.agendamentoService
+      .cadastrarAgendamento(payload)
+      .pipe(
+        switchMap((agendamentoCriado) => {
+          this.agendamentoSalvo = true;
+          const imagem = this.imagemReferencia();
+          if (!imagem) return of(agendamentoCriado);
+
+          return this.agendamentoService
+            .enviarImagemReferencia(agendamentoCriado.id, imagem)
+            .pipe(
+              catchError(() => {
+                this.avisoImagemReferencia.set(
+                  'O agendamento foi criado, mas não foi possível enviar a imagem de referência.',
+                );
+                return of(agendamentoCriado);
+              }),
+            );
+        }),
+      )
+      .subscribe({
       next: () => {
-        this.agendamentoSalvo = true;
         this.salvandoAgendamento = false;
         this.etapa.set(3);
       },
@@ -188,7 +216,7 @@ export class AgendamentoComponente implements OnInit {
         this.salvandoAgendamento = false;
         this.erroAgendamento.set('Não foi possível enviar o agendamento. Tente novamente.');
       },
-    });
+      });
   }
 
   protected novoAgendamento(): void {
@@ -209,6 +237,8 @@ export class AgendamentoComponente implements OnInit {
     this.portfolioSelecionado.set(null);
     this.flashSelecionada.set(null);
     this.descricaoReferencia.set('');
+    this.removerImagemReferencia();
+    this.avisoImagemReferencia.set('');
     this.artistaId.set(null);
     this.data.set('');
     this.horario.set('');
@@ -223,6 +253,46 @@ export class AgendamentoComponente implements OnInit {
 
   protected atualizarDescricao(event: Event): void {
     this.descricaoReferencia.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  protected selecionarOpcao(opcao: OpcaoAgendamento): void {
+    this.opcao.set(opcao);
+    if (opcao === 'portfolio') this.removerImagemReferencia();
+  }
+
+  protected atualizarImagemReferencia(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const arquivos = input.files;
+
+    if (!arquivos || arquivos.length === 0) {
+      this.removerImagemReferencia(input);
+      return;
+    }
+    if (arquivos.length !== 1) {
+      this.erroImagemReferencia.set('Selecione somente uma imagem de referência.');
+      input.value = '';
+      return;
+    }
+
+    const imagem = arquivos[0];
+    const erro = this.validarImagemReferencia(imagem);
+    if (erro) {
+      this.erroImagemReferencia.set(erro);
+      input.value = '';
+      return;
+    }
+
+    this.revogarPreviewImagem();
+    this.imagemReferencia.set(imagem);
+    this.previewImagemReferencia.set(URL.createObjectURL(imagem));
+    this.erroImagemReferencia.set('');
+  }
+
+  protected removerImagemReferencia(input?: HTMLInputElement): void {
+    this.revogarPreviewImagem();
+    this.imagemReferencia.set(null);
+    this.erroImagemReferencia.set('');
+    if (input) input.value = '';
   }
 
   private aplicarContexto(queryParams: ParamMap): void {
@@ -316,6 +386,33 @@ export class AgendamentoComponente implements OnInit {
     if (descricao) return `Referência própria: ${descricao}`;
 
     return this.opcao() === 'portfolio' ? 'Inspiração do portfólio' : 'Referência própria';
+  }
+
+  private validarImagemReferencia(imagem: File): string {
+    if (imagem.size <= 0) return 'A imagem de referência não pode estar vazia.';
+    if (imagem.size > this.tamanhoMaximoImagem) {
+      return 'A imagem de referência deve ter no máximo 50 MB.';
+    }
+
+    const extensao = imagem.name.toLowerCase().match(/\.(jpe?g|png|webp)$/)?.[1];
+    const mimePorExtensao: Record<string, string> = {
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      png: 'image/png',
+      webp: 'image/webp',
+    };
+    if (!extensao) return 'Use uma imagem JPG, JPEG, PNG ou WEBP.';
+    if (mimePorExtensao[extensao] !== imagem.type.toLowerCase()) {
+      return 'O tipo do arquivo não corresponde à extensão da imagem.';
+    }
+
+    return '';
+  }
+
+  private revogarPreviewImagem(): void {
+    const preview = this.previewImagemReferencia();
+    if (preview) URL.revokeObjectURL(preview);
+    this.previewImagemReferencia.set('');
   }
 
   private lerId(valor: string | null): number | null {

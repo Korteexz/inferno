@@ -24,6 +24,7 @@
             <th scope="col">Horário</th>
             <th scope="col">Orçamento</th>
             <th scope="col">Status</th>
+            <th scope="col">Referência</th>
             <th scope="col">Ações</th>
           </tr>
         </thead>
@@ -60,6 +61,20 @@
                 </div>
               </td>
               <td>
+                @if (agendamento.possuiImagemReferencia) {
+                  <button
+                    type="button"
+                    class="action-button"
+                    [disabled]="idReferenciaCarregando() !== null"
+                    (click)="verReferencia(agendamento.id)"
+                  >
+                    {{ idReferenciaCarregando() === agendamento.id ? 'Carregando...' : 'Ver referência' }}
+                  </button>
+                } @else {
+                  <span class="no-reference">Sem imagem</span>
+                }
+              </td>
+              <td>
                 <span
                   class="status"
                   [class.status--success]="agendamento.status === 'Confirmado'"
@@ -93,11 +108,20 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="6">Nenhum agendamento encontrado.</td>
+              <td colspan="7">Nenhum agendamento encontrado.</td>
             </tr>
           }
         </tbody>
       </table>
     </div>
+
+    @if (referenciaAberta(); as referencia) {
+      <div class="reference-viewer" role="dialog" aria-modal="true" aria-label="Imagem de referência">
+        <div>
+          <button type="button" class="action-button" (click)="fecharReferencia()">Fechar</button>
+          <img [src]="referencia.url" alt="Imagem de referência do agendamento" />
+        </div>
+      </div>
+    }
   }
 </section>

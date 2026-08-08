@@ -111,6 +111,25 @@ export class AgendamentoService {
     );
   }
 
+  enviarImagemReferencia(
+    id: number,
+    imagem: File,
+  ): Observable<AgendamentoResumo> {
+    const formData = new FormData();
+    formData.append('imagem', imagem, imagem.name);
+
+    return this.http.post<AgendamentoResumo>(
+      `${this.apiUrl}/${id}/referencia`,
+      formData,
+    );
+  }
+
+  buscarImagemReferencia(id: number): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/${id}/referencia`, {
+      responseType: 'blob',
+    });
+  }
+
   atualizarStatusComoTatuador(
     id: number,
     status: StatusAgendamento,

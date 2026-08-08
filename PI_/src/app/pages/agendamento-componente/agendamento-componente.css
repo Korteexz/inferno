@@ -124,8 +124,11 @@
   color: var(--text-muted);
   font-size: 0.72rem;
 }
-.reference-details textarea {
+.reference-details textarea,
+.ref-img {
   width: 100%;
+}
+.reference-details textarea {
   resize: vertical;
 }
 .reference-details small {
