@@ -9,12 +9,39 @@ export interface ArtistaCatalogo {
   totalAgendamentos: number;
 }
 
+export type EstiloPortfolio =
+  | 'BLACKWORK'
+  | 'JAPONESA'
+  | 'FINELINE'
+  | 'OLD_SCHOOL'
+  | 'ALTERNATIVO'
+  | 'TRIBAL';
+
+export const ESTILOS_PORTFOLIO: readonly {
+  readonly valor: EstiloPortfolio;
+  readonly rotulo: string;
+}[] = [
+  { valor: 'BLACKWORK', rotulo: 'Blackwork' },
+  { valor: 'JAPONESA', rotulo: 'Japonesa' },
+  { valor: 'FINELINE', rotulo: 'Fineline' },
+  { valor: 'OLD_SCHOOL', rotulo: 'Old School' },
+  { valor: 'ALTERNATIVO', rotulo: 'Alternativo' },
+  { valor: 'TRIBAL', rotulo: 'Tribal' },
+];
+
+export function rotuloEstiloPortfolio(estilo: EstiloPortfolio | null | undefined): string {
+  return (
+    ESTILOS_PORTFOLIO.find((opcao) => opcao.valor === estilo)?.rotulo ??
+    'Estilo não informado'
+  );
+}
+
 export interface TrabalhoPortfolio {
   id: number;
   tatuadorId: number;
   titulo: string;
   artista: string;
-  estilo: string | null;
+  estilo: EstiloPortfolio | null;
   imagemUrl: string;
   descricao: string;
   dataPublicacao: string;

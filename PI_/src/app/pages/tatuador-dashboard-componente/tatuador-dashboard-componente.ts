@@ -4,7 +4,14 @@ import { Router, RouterLink } from '@angular/router';
 import { AgendamentoService } from '../../core/services/agendamento-service';
 import { AuthService } from '../../core/services/auth-service';
 import { CatalogoService } from '../../core/services/catalogo-service';
-import type { AgendamentoResumo, ArtistaCatalogo, TrabalhoPortfolio } from '../../models/catalogo';
+import {
+  ESTILOS_PORTFOLIO,
+  rotuloEstiloPortfolio,
+  type AgendamentoResumo,
+  type ArtistaCatalogo,
+  type EstiloPortfolio,
+  type TrabalhoPortfolio,
+} from '../../models/catalogo';
 import { ImagemApiPipe } from '../../shared/imagem-api-pipe/imagem-api-pipe';
 
 @Component({
@@ -39,6 +46,9 @@ export class TatuadorDashboardComponente {
   protected readonly arquivoTrabalho = signal<File | null>(null);
   protected readonly descricaoTrabalho = signal('');
   protected readonly dataTrabalho = signal('');
+  protected readonly estiloTrabalho = signal<EstiloPortfolio | ''>('');
+  protected readonly estilosPortfolio = ESTILOS_PORTFOLIO;
+  protected readonly rotuloEstilo = rotuloEstiloPortfolio;
   protected readonly dataMaxima = new Date().toISOString().slice(0, 10);
   protected readonly iniciais = computed(() =>
     (this.authService.usuarioAtual()?.nome ?? 'Tatuador')
@@ -128,13 +138,21 @@ export class TatuadorDashboardComponente {
     this.dataTrabalho.set((event.target as HTMLInputElement).value);
   }
 
+  protected atualizarEstilo(event: Event): void {
+    const estilo = (event.target as HTMLSelectElement).value as EstiloPortfolio;
+    this.estiloTrabalho.set(
+      ESTILOS_PORTFOLIO.some((opcao) => opcao.valor === estilo) ? estilo : '',
+    );
+  }
+
   protected salvarTrabalho(): void {
     const imagem = this.arquivoTrabalho();
     const descricao = this.descricaoTrabalho().trim();
     const data = this.dataTrabalho();
+    const estilo = this.estiloTrabalho();
 
-    if (!imagem || !descricao || !data) {
-      this.mensagemPortfolio.set('Preencha imagem, descrição e data.');
+    if (!imagem || !descricao || !data || !estilo) {
+      this.mensagemPortfolio.set('Preencha imagem, estilo, descrição e data.');
       return;
     }
 
@@ -146,7 +164,7 @@ export class TatuadorDashboardComponente {
 
     this.salvandoTrabalho.set(true);
     this.mensagemPortfolio.set('');
-    this.catalogoService.criarMeuTrabalho(imagem, descricao, data).subscribe({
+    this.catalogoService.criarMeuTrabalho(imagem, descricao, data, estilo).subscribe({
       next: (trabalho) => {
         this.trabalhosState.update((trabalhos) => [
           trabalho,
@@ -155,6 +173,7 @@ export class TatuadorDashboardComponente {
         this.arquivoTrabalho.set(null);
         this.descricaoTrabalho.set('');
         this.dataTrabalho.set('');
+        this.estiloTrabalho.set('');
         this.formularioPortfolioAberto.set(false);
         this.mensagemPortfolio.set('Trabalho publicado com sucesso.');
         this.salvandoTrabalho.set(false);

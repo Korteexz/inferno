@@ -154,17 +154,50 @@ describe('TatuadorDashboardComponente', () => {
     const data = form.querySelector('input[type="date"]') as HTMLInputElement;
     data.value = '2026-08-07';
     data.dispatchEvent(new Event('input', { bubbles: true }));
+    const estilo = form.querySelector('select') as HTMLSelectElement;
+    estilo.value = 'FINELINE';
+    estilo.dispatchEvent(new Event('change', { bubbles: true }));
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 
     const request = httpTesting.expectOne(portfolioUrl);
     expect(request.request.method).toBe('POST');
     expect((request.request.body as FormData).get('imagem')).toBe(imagem);
     expect((request.request.body as FormData).get('descricao')).toBe('Trabalho floral');
+    expect((request.request.body as FormData).get('estilo')).toBe('FINELINE');
     request.flush(criarTrabalho(11));
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.portfolio-grid')?.textContent).toContain(
       'Trabalho floral',
+    );
+  });
+
+  it('não deve publicar um trabalho novo sem selecionar o estilo', () => {
+    const fixture = TestBed.createComponent(TatuadorDashboardComponente);
+    fixture.detectChanges();
+    responderDadosBase(httpTesting);
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('.portfolio-panel header button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const form = fixture.nativeElement.querySelector('.portfolio-form') as HTMLFormElement;
+    const imagemInput = form.querySelector('input[type="file"]') as HTMLInputElement;
+    const imagem = new File(['imagem'], 'trabalho.jpg', { type: 'image/jpeg' });
+    Object.defineProperty(imagemInput, 'files', { configurable: true, value: [imagem] });
+    imagemInput.dispatchEvent(new Event('change', { bubbles: true }));
+    const descricao = form.querySelector('textarea') as HTMLTextAreaElement;
+    descricao.value = 'Trabalho sem estilo';
+    descricao.dispatchEvent(new Event('input', { bubbles: true }));
+    const data = form.querySelector('input[type="date"]') as HTMLInputElement;
+    data.value = '2026-08-07';
+    data.dispatchEvent(new Event('input', { bubbles: true }));
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+
+    expect(httpTesting.match(portfolioUrl)).toHaveLength(0);
+    expect(fixture.nativeElement.textContent).toContain(
+      'Preencha imagem, estilo, descrição e data.',
     );
   });
 
@@ -209,7 +242,7 @@ function criarTrabalho(id: number) {
     tatuadorId: 3,
     titulo: 'Trabalho floral',
     artista: 'Artista A',
-    estilo: 'Fine Line',
+    estilo: 'FINELINE' as const,
     imagemUrl: '/uploads/portfolios/trabalho.jpg',
     descricao: 'Trabalho floral',
     dataPublicacao: '2026-08-07',

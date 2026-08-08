@@ -7,14 +7,12 @@ import com.pi.code_ink.dto.PortfolioRequest;
 import com.pi.code_ink.dto.PortfolioResponse;
 import com.pi.code_ink.dto.PortfolioUploadRequest;
 import com.pi.code_ink.entity.Portfolio;
-import com.pi.code_ink.entity.Tatuador;
 import com.pi.code_ink.entity.Usuario;
 import com.pi.code_ink.enums.Role;
 import com.pi.code_ink.exception.NotFoundException;
 import com.pi.code_ink.exception.ForbiddenException;
 import com.pi.code_ink.mapper.PortfolioMapper;
 import com.pi.code_ink.repository.PortfolioRepository;
-import com.pi.code_ink.repository.TatuadorRepository;
 import com.pi.code_ink.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -27,7 +25,6 @@ import java.util.Locale;
 public class PortfolioService {
 
     private final PortfolioRepository portfolioRepository;
-    private final TatuadorRepository tatuadorRepository;
     private final PortfolioMapper portfolioMapper;
     private final UsuarioRepository usuarioRepository;
     private final ImagemStorageService imagemStorageService;
@@ -73,6 +70,7 @@ public class PortfolioService {
                 .titulo(criarTitulo(descricao))
                 .imagemUrl(imagemUrl)
                 .descricao(descricao)
+                .estilo(request.getEstilo())
                 .dataPublicacao(request.getData())
                 .build();
 
@@ -108,10 +106,7 @@ public class PortfolioService {
     }
 
     private PortfolioResponse toResponse(Portfolio portfolio) {
-        String estilo = tatuadorRepository.findByUsuarioId(portfolio.getTatuador().getId())
-                .map(Tatuador::getEstilo)
-                .orElse(null);
-        return portfolioMapper.toResponse(portfolio, estilo);
+        return portfolioMapper.toResponse(portfolio);
     }
 
     private Usuario buscarTatuadorAutenticado(String emailUsuarioAutenticado) {

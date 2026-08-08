@@ -91,7 +91,7 @@ describe('CatalogoService', () => {
     const trabalho = new File(['trabalho'], 'trabalho.jpg', { type: 'image/jpeg' });
 
     service.atualizarMinhaFoto(foto).subscribe();
-    service.criarMeuTrabalho(trabalho, 'Descrição real', '2026-08-07').subscribe();
+    service.criarMeuTrabalho(trabalho, 'Descrição real', '2026-08-07', 'OLD_SCHOOL').subscribe();
 
     const fotoRequest = httpTesting.expectOne(`${tatuadoresUrl}/me/foto`);
     const trabalhoRequest = httpTesting.expectOne(`${portfoliosUrl}/meus`);
@@ -101,6 +101,7 @@ describe('CatalogoService', () => {
     expect((trabalhoRequest.request.body as FormData).get('imagem')).toBe(trabalho);
     expect((trabalhoRequest.request.body as FormData).get('descricao')).toBe('Descrição real');
     expect((trabalhoRequest.request.body as FormData).get('data')).toBe('2026-08-07');
+    expect((trabalhoRequest.request.body as FormData).get('estilo')).toBe('OLD_SCHOOL');
     fotoRequest.flush({});
     trabalhoRequest.flush({});
   });

@@ -3,6 +3,8 @@ package com.pi.code_ink.security;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pi.code_ink.entity.Usuario;
+import com.pi.code_ink.entity.Portfolio;
+import com.pi.code_ink.enums.EstiloPortfolio;
 import com.pi.code_ink.enums.Role;
 import com.pi.code_ink.repository.AgendamentoRepository;
 import com.pi.code_ink.repository.PortfolioRepository;
@@ -27,9 +29,11 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.Comparator;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -128,10 +132,15 @@ class PortfolioImagemSecurityIntegrationTest {
         String tokenAdmin = fazerLogin(admin.getEmail());
         String tokenCliente = fazerLogin(cliente.getEmail());
 
-        JsonNode criado = criarPortfolio(tokenA, "Trabalho persistido");
+        JsonNode criado = criarPortfolio(tokenA, "Trabalho persistido", EstiloPortfolio.FINELINE);
         long portfolioId = criado.get("id").asLong();
         String imagemUrl = criado.get("imagemUrl").asText();
         assertTrue(Files.exists(caminhoDoUpload(imagemUrl)));
+        assertEquals("FINELINE", criado.get("estilo").asText());
+        assertEquals(
+                EstiloPortfolio.FINELINE,
+                portfolioRepository.findById(portfolioId).orElseThrow().getEstilo()
+        );
 
         mockMvc.perform(get("/api/portfolios/meus")
                         .header("Authorization", "Bearer " + tokenA))
@@ -162,11 +171,38 @@ class PortfolioImagemSecurityIntegrationTest {
     }
 
     @Test
+    void portfolioDevePersistirERetornarEstilosDiferentes() throws Exception {
+        Usuario artista = criarUsuario("Artista", "estilos@exemplo.com", Role.TATUADOR);
+        String token = fazerLogin(artista.getEmail());
+
+        JsonNode blackwork = criarPortfolio(token, "Trabalho Blackwork", EstiloPortfolio.BLACKWORK);
+        JsonNode japonesa = criarPortfolio(token, "Trabalho Japonesa", EstiloPortfolio.JAPONESA);
+
+        assertEquals("BLACKWORK", blackwork.get("estilo").asText());
+        assertEquals("JAPONESA", japonesa.get("estilo").asText());
+        assertEquals(
+                EstiloPortfolio.BLACKWORK,
+                portfolioRepository.findById(blackwork.get("id").asLong()).orElseThrow().getEstilo()
+        );
+        assertEquals(
+                EstiloPortfolio.JAPONESA,
+                portfolioRepository.findById(japonesa.get("id").asLong()).orElseThrow().getEstilo()
+        );
+
+        mockMvc.perform(get("/api/portfolios/{id}", blackwork.get("id").asLong()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estilo").value("BLACKWORK"));
+        mockMvc.perform(get("/api/portfolios/{id}", japonesa.get("id").asLong()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estilo").value("JAPONESA"));
+    }
+
+    @Test
     void tatuadorDeveExcluirOProprioTrabalhoEUploadsInvalidosDevemSerRecusados()
             throws Exception {
         Usuario artista = criarUsuario("Artista", "artista@exemplo.com", Role.TATUADOR);
         String token = fazerLogin(artista.getEmail());
-        JsonNode criado = criarPortfolio(token, "Trabalho removível");
+        JsonNode criado = criarPortfolio(token, "Trabalho removível", EstiloPortfolio.FINELINE);
         long portfolioId = criado.get("id").asLong();
 
         mockMvc.perform(delete("/api/portfolios/meus/{id}", portfolioId)
@@ -184,11 +220,39 @@ class PortfolioImagemSecurityIntegrationTest {
         mockMvc.perform(multipart("/api/portfolios/meus")
                         .file(texto)
                         .param("descricao", "Inválido")
+                        .param("estilo", "TRIBAL")
                         .param("data", "2026-08-07")
                         .header("Authorization", "Bearer " + token)
                         .with(csrf()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Formato de imagem nao suportado. Use JPEG ou PNG."));
+
+        mockMvc.perform(multipart("/api/portfolios/meus")
+                        .file(imagemPng("sem-estilo.png", "imagem"))
+                        .param("descricao", "Sem estilo")
+                        .param("data", "2026-08-07")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("O estilo e obrigatorio."));
+
+        mockMvc.perform(multipart("/api/portfolios/meus")
+                        .file(imagemPng("invalido.png", "imagem"))
+                        .param("descricao", "Estilo inválido")
+                        .param("estilo", "REALISMO")
+                        .param("data", "2026-08-07")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest());
+
+        Portfolio antigo = portfolioRepository.save(Portfolio.builder()
+                .tatuador(artista)
+                .titulo("Trabalho antigo")
+                .imagemUrl("/images/portfolio/antigo.png")
+                .descricao("Registro anterior ao campo de estilo")
+                .dataPublicacao(LocalDate.of(2025, 1, 1))
+                .build());
+        mockMvc.perform(get("/api/portfolios/{id}", antigo.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estilo").isEmpty());
     }
 
     @Test
@@ -226,10 +290,15 @@ class PortfolioImagemSecurityIntegrationTest {
         return objectMapper.readTree(resposta).get("fotoUrl").asText();
     }
 
-    private JsonNode criarPortfolio(String token, String descricao) throws Exception {
+    private JsonNode criarPortfolio(
+            String token,
+            String descricao,
+            EstiloPortfolio estilo
+    ) throws Exception {
         String resposta = mockMvc.perform(multipart("/api/portfolios/meus")
                         .file(imagemPng("trabalho.png", "imagem"))
                         .param("descricao", descricao)
+                        .param("estilo", estilo.name())
                         .param("data", "2026-08-07")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())

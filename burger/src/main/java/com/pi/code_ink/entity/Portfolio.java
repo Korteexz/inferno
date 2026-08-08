@@ -3,6 +3,7 @@
 
 package com.pi.code_ink.entity;
 
+import com.pi.code_ink.enums.EstiloPortfolio;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -37,6 +38,10 @@ public class Portfolio {
 
     @Column(length = 2000)
     private String descricao;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private EstiloPortfolio estilo;
 
     @Column(name = "data_publicacao")
     private LocalDate dataPublicacao;

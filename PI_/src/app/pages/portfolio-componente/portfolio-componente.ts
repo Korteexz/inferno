@@ -2,7 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { CatalogoService } from '../../core/services/catalogo-service';
 import { HeaderComponent } from '../../shared/header-component/header-component';
 import { TattooCardComponent } from '../../shared/tattoo-card-component/tattoo-card-component';
-import type { TrabalhoPortfolio } from '../../models/catalogo';
+import {
+  rotuloEstiloPortfolio,
+  type EstiloPortfolio,
+  type TrabalhoPortfolio,
+} from '../../models/catalogo';
 
 @Component({
   selector: 'app-portfolio-componente',
@@ -18,14 +22,16 @@ export class PortfolioComponente {
   protected readonly carregando = signal(true);
   protected readonly mensagemErro = signal('');
   protected readonly estilos = computed(() => [
-    'Todos',
-    ...new Set(
-      this.trabalhos()
-        .map((trabalho) => trabalho.estilo)
-        .filter((estilo): estilo is string => Boolean(estilo)),
-    ),
+    { valor: 'Todos' as const, rotulo: 'Todos' },
+    ...[
+      ...new Set(
+        this.trabalhos()
+          .map((trabalho) => trabalho.estilo)
+          .filter((estilo): estilo is EstiloPortfolio => estilo !== null),
+      ),
+    ].map((estilo) => ({ valor: estilo, rotulo: rotuloEstiloPortfolio(estilo) })),
   ]);
-  protected readonly estiloAtivo = signal('Todos');
+  protected readonly estiloAtivo = signal<EstiloPortfolio | 'Todos'>('Todos');
   protected readonly busca = signal('');
 
   protected readonly trabalhosFiltrados = computed(() => {

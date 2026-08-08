@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TrabalhoPortfolio } from '../../models/catalogo';
+import { rotuloEstiloPortfolio, TrabalhoPortfolio } from '../../models/catalogo';
 import { ImagemApiPipe } from '../imagem-api-pipe/imagem-api-pipe';
 
 @Component({
@@ -13,4 +13,5 @@ import { ImagemApiPipe } from '../imagem-api-pipe/imagem-api-pipe';
 export class TattooCardComponent {
   readonly trabalho = input.required<TrabalhoPortfolio>();
   readonly mostrarEstilo = input(true);
+  protected readonly rotuloEstilo = rotuloEstiloPortfolio;
 }

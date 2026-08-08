@@ -7,6 +7,7 @@ import com.pi.code_ink.entity.Portfolio;
 import com.pi.code_ink.entity.Tatuador;
 import com.pi.code_ink.entity.Usuario;
 import com.pi.code_ink.enums.Role;
+import com.pi.code_ink.enums.EstiloPortfolio;
 import com.pi.code_ink.repository.AgendamentoRepository;
 import com.pi.code_ink.repository.PortfolioRepository;
 import com.pi.code_ink.repository.TatuadorRepository;
@@ -79,7 +80,12 @@ class CatalogoRealSecurityIntegrationTest {
                 .estilo("Realismo")
                 .biografia("Perfil persistido no banco.")
                 .build());
-        portfolioRepository.save(criarPortfolio(artista, "Trabalho real", LocalDate.of(2026, 8, 1)));
+        portfolioRepository.save(criarPortfolio(
+                artista,
+                "Trabalho real",
+                LocalDate.of(2026, 8, 1),
+                null
+        ));
         agendamentoRepository.save(criarAgendamento("Cliente 1", artista.getNome(), "Pendente"));
         agendamentoRepository.save(criarAgendamento("Cliente 2", artista.getNome(), "Confirmado"));
 
@@ -113,8 +119,18 @@ class CatalogoRealSecurityIntegrationTest {
         Usuario artistaB = criarUsuario("Artista B", "b@exemplo.com", Role.TATUADOR);
         tatuadorRepository.save(Tatuador.builder().usuario(artistaA).estilo("Fine Line").build());
         tatuadorRepository.save(Tatuador.builder().usuario(artistaB).estilo("Blackwork").build());
-        portfolioRepository.save(criarPortfolio(artistaA, "Trabalho A", LocalDate.of(2026, 8, 1)));
-        portfolioRepository.save(criarPortfolio(artistaB, "Trabalho B", LocalDate.of(2026, 8, 2)));
+        portfolioRepository.save(criarPortfolio(
+                artistaA,
+                "Trabalho A",
+                LocalDate.of(2026, 8, 1),
+                EstiloPortfolio.FINELINE
+        ));
+        portfolioRepository.save(criarPortfolio(
+                artistaB,
+                "Trabalho B",
+                LocalDate.of(2026, 8, 2),
+                EstiloPortfolio.BLACKWORK
+        ));
 
         mockMvc.perform(get("/api/portfolios"))
                 .andExpect(status().isOk())
@@ -128,7 +144,7 @@ class CatalogoRealSecurityIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].tatuadorId").value(artistaA.getId()))
                 .andExpect(jsonPath("$[0].artista").value("Artista A"))
-                .andExpect(jsonPath("$[0].estilo").value("Fine Line"));
+                .andExpect(jsonPath("$[0].estilo").value("FINELINE"));
     }
 
     @Test
@@ -166,12 +182,18 @@ class CatalogoRealSecurityIntegrationTest {
                 .build());
     }
 
-    private Portfolio criarPortfolio(Usuario artista, String titulo, LocalDate data) {
+    private Portfolio criarPortfolio(
+            Usuario artista,
+            String titulo,
+            LocalDate data,
+            EstiloPortfolio estilo
+    ) {
         return Portfolio.builder()
                 .tatuador(artista)
                 .titulo(titulo)
                 .imagemUrl("/imagens/trabalho-real.png")
                 .descricao("Descrição persistida")
+                .estilo(estilo)
                 .dataPublicacao(data)
                 .build();
     }

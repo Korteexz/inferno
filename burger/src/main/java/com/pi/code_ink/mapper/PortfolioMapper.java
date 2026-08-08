@@ -15,13 +15,13 @@ public class PortfolioMapper {
         throw new UnsupportedOperationException("Not implemented yet");
     }
 
-    public PortfolioResponse toResponse(Portfolio entity, String estilo) {
+    public PortfolioResponse toResponse(Portfolio entity) {
         return PortfolioResponse.builder()
                 .id(entity.getId())
                 .tatuadorId(entity.getTatuador().getId())
                 .titulo(entity.getTitulo())
                 .artista(entity.getTatuador().getNome())
-                .estilo(estilo)
+                .estilo(entity.getEstilo())
                 .imagemUrl(entity.getImagemUrl())
                 .descricao(entity.getDescricao())
                 .dataPublicacao(entity.getDataPublicacao())

@@ -4,7 +4,11 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EMPTY, forkJoin, map, switchMap } from 'rxjs';
 
 import { CatalogoService } from '../../core/services/catalogo-service';
-import type { ArtistaCatalogo, TrabalhoPortfolio } from '../../models/catalogo';
+import {
+  rotuloEstiloPortfolio,
+  type ArtistaCatalogo,
+  type TrabalhoPortfolio,
+} from '../../models/catalogo';
 import { ImagemApiPipe } from '../../shared/imagem-api-pipe/imagem-api-pipe';
 
 @Component({
@@ -23,6 +27,7 @@ export class TatuadorPerfilComponente {
   protected readonly trabalhos = signal<readonly TrabalhoPortfolio[]>([]);
   protected readonly carregando = signal(true);
   protected readonly mensagemErro = signal('');
+  protected readonly rotuloEstilo = rotuloEstiloPortfolio;
 
   constructor() {
     this.route.paramMap

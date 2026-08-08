@@ -18,13 +18,13 @@
     </div>
 
     <div class="filter-list" aria-label="Filtrar por estilo">
-      @for (estilo of estilos(); track estilo) {
+      @for (estilo of estilos(); track estilo.valor) {
         <button
           type="button"
-          [class.is-active]="estiloAtivo() === estilo"
-          (click)="estiloAtivo.set(estilo)"
+          [class.is-active]="estiloAtivo() === estilo.valor"
+          (click)="estiloAtivo.set(estilo.valor)"
         >
-          {{ estilo }}
+          {{ estilo.rotulo }}
         </button>
       }
     </div>

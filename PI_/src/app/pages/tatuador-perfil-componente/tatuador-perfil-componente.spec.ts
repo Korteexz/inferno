@@ -34,7 +34,7 @@ describe('TatuadorPerfilComponente', () => {
       estilo: 'Fine Line',
       biografia: 'Biografia persistida',
       fotoUrl: '/uploads/perfis/ana.png',
-      totalTrabalhos: 1,
+      totalTrabalhos: 2,
       totalClientes: 2,
       totalAgendamentos: 3,
     });
@@ -48,11 +48,21 @@ describe('TatuadorPerfilComponente', () => {
         {
           id: 19,
           tatuadorId: 7,
-          titulo: 'Trabalho real',
+          titulo: 'Trabalho Blackwork',
           artista: 'Ana Exemplo',
-          estilo: 'Fine Line',
-          imagemUrl: '/uploads/portfolios/trabalho.png',
-          descricao: 'Descrição real',
+          estilo: 'BLACKWORK',
+          imagemUrl: '/uploads/portfolios/blackwork.png',
+          descricao: 'Descrição Blackwork',
+          dataPublicacao: '2026-08-07',
+        },
+        {
+          id: 20,
+          tatuadorId: 7,
+          titulo: 'Trabalho Japonesa',
+          artista: 'Ana Exemplo',
+          estilo: 'JAPONESA',
+          imagemUrl: '/uploads/portfolios/japonesa.png',
+          descricao: 'Descrição Japonesa',
           dataPublicacao: '2026-08-07',
         },
       ]);
@@ -64,7 +74,50 @@ describe('TatuadorPerfilComponente', () => {
       `${environment.apiBaseUrl}/uploads/perfis/ana.png`,
     );
     expect((elemento.querySelector('.works-grid img') as HTMLImageElement).src).toBe(
-      `${environment.apiBaseUrl}/uploads/portfolios/trabalho.png`,
+      `${environment.apiBaseUrl}/uploads/portfolios/blackwork.png`,
+    );
+    const estilos = Array.from(elemento.querySelectorAll('.work-style')).map((item) =>
+      item.textContent?.trim(),
+    );
+    expect(estilos).toEqual(['Blackwork', 'Japonesa']);
+  });
+
+  it('deve exibir fallback para trabalho antigo sem estilo', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/tatuadores/7', TatuadorPerfilComponente);
+
+    httpTesting.expectOne(`${environment.apiBaseUrl}/api/tatuadores/7`).flush({
+      id: 7,
+      nome: 'Ana Exemplo',
+      estilo: null,
+      biografia: null,
+      fotoUrl: null,
+      totalTrabalhos: 1,
+      totalClientes: 0,
+      totalAgendamentos: 0,
+    });
+    httpTesting
+      .expectOne(
+        (request) =>
+          request.url === `${environment.apiBaseUrl}/api/portfolios` &&
+          request.params.get('tatuadorId') === '7',
+      )
+      .flush([
+        {
+          id: 20,
+          tatuadorId: 7,
+          titulo: 'Trabalho antigo',
+          artista: 'Ana Exemplo',
+          estilo: null,
+          imagemUrl: '/images/portfolio/antigo.png',
+          descricao: 'Sem estilo persistido',
+          dataPublicacao: '2025-01-01',
+        },
+      ]);
+    harness.detectChanges();
+
+    expect(harness.routeNativeElement?.querySelector('.work-style')?.textContent).toContain(
+      'Estilo não informado',
     );
   });
 });

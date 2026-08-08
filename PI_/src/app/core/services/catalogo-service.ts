@@ -3,7 +3,12 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { ArtistaCatalogo, FlashTattoo, TrabalhoPortfolio } from '../../models/catalogo';
+import {
+  ArtistaCatalogo,
+  EstiloPortfolio,
+  FlashTattoo,
+  TrabalhoPortfolio,
+} from '../../models/catalogo';
 import { FLASH_TATTOOS } from '../data/flash-tattoos.mock';
 
 @Injectable({
@@ -57,11 +62,13 @@ export class CatalogoService {
     imagem: File,
     descricao: string,
     data: string,
+    estilo: EstiloPortfolio,
   ): Observable<TrabalhoPortfolio> {
     const formData = new FormData();
     formData.set('imagem', imagem);
     formData.set('descricao', descricao);
     formData.set('data', data);
+    formData.set('estilo', estilo);
     return this.http.post<TrabalhoPortfolio>(`${this.portfoliosUrl}/meus`, formData);
   }
 

@@ -76,6 +76,14 @@
   aspect-ratio: 1;
   object-fit: cover;
 }
+.works-grid a {
+  display: grid;
+  gap: 0.4rem;
+}
+.work-style {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+}
 .reviews {
   margin-top: 2.5rem;
 }

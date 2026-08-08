@@ -3,6 +3,7 @@
 
 package com.pi.code_ink.dto;
 
+import com.pi.code_ink.enums.EstiloPortfolio;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -20,7 +21,7 @@ public class PortfolioResponse {
     private Long tatuadorId;
     private String titulo;
     private String artista;
-    private String estilo;
+    private EstiloPortfolio estilo;
     private String imagemUrl;
     private String descricao;
     private LocalDate dataPublicacao;
