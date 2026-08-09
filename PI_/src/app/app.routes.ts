@@ -3,6 +3,7 @@ import { adminGuard } from './core/guards/admin-guard';
 import { clienteGuard } from './core/guards/cliente-guard';
 import { tatuadorGuard } from './core/guards/tatuador-guard';
 import { SiteLayoutComponent } from './shared/site-layout-component/site-layout-component';
+import { authGuardGuard } from './core/guards/auth-guard-guard';
 
 export const routes: Routes = [
   {
@@ -71,6 +72,7 @@ export const routes: Routes = [
       {
         path: 'agendamento',
         title: 'Agendamento | Code Ink',
+        canActivate: [authGuardGuard],
         loadComponent: () =>
           import('./pages/agendamento-componente/agendamento-componente').then(
             (m) => m.AgendamentoComponente,
