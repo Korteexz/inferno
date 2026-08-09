@@ -26,6 +26,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -295,10 +296,10 @@ class AgendamentoImagemReferenciaSecurityIntegrationTest {
     }
 
     private byte[] imagemJpeg() throws IOException {
-        BufferedImage imagem = new BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB);
+        BufferedImage imagem = new BufferedImage(776, 1012, BufferedImage.TYPE_INT_RGB);
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         ImageIO.write(imagem, "jpg", bytes);
-        return bytes.toByteArray();
+        return Arrays.copyOf(bytes.toByteArray(), 188 * 1024);
     }
 
     private void limparDados() {

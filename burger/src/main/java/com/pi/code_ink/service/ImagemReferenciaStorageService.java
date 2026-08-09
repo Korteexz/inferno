@@ -176,10 +176,27 @@ public class ImagemReferenciaStorageService {
     }
 
     private boolean finalJpegValido(MultipartFile arquivo) throws IOException {
-        byte[] finalArquivo = lerFinal(arquivo, 2);
-        return finalArquivo.length == 2
-                && finalArquivo[0] == (byte) 0xFF
-                && finalArquivo[1] == (byte) 0xD9;
+        try (InputStream input = arquivo.getInputStream()) {
+            byte[] buffer = new byte[8192];
+            int byteAnterior = -1;
+            boolean inicioDosDadosEncontrado = false;
+            int quantidadeLida;
+
+            while ((quantidadeLida = input.read(buffer)) != -1) {
+                for (int indice = 0; indice < quantidadeLida; indice++) {
+                    int byteAtual = Byte.toUnsignedInt(buffer[indice]);
+                    if (byteAnterior == 0xFF && byteAtual == 0xDA) {
+                        inicioDosDadosEncontrado = true;
+                    } else if (inicioDosDadosEncontrado
+                            && byteAnterior == 0xFF
+                            && byteAtual == 0xD9) {
+                        return true;
+                    }
+                    byteAnterior = byteAtual;
+                }
+            }
+            return false;
+        }
     }
 
     private boolean assinaturaPngValida(byte[] cabecalho) {

@@ -9,15 +9,18 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Base64;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -45,6 +48,23 @@ class ImagemReferenciaStorageServiceTest {
     }
 
     @Test
+    void deveAceitarJpegRealComDadosAposMarcadorFinal() throws Exception {
+        ImagemReferenciaStorageService service = criarService();
+        byte[] jpeg = jpegRealComDadosAposMarcadorFinal();
+
+        BufferedImage imagemLida = ImageIO.read(new ByteArrayInputStream(jpeg));
+        assertNotNull(imagemLida);
+        assertEquals(776, imagemLida.getWidth());
+        assertEquals(1012, imagemLida.getHeight());
+        assertEquals(188 * 1024, jpeg.length);
+
+        var salvo = service.salvar(arquivoImagem("referencia.jpeg", "image/jpeg", jpeg));
+
+        assertEquals("image/jpeg", salvo.mimeType());
+        assertEquals(jpeg.length, service.carregar(salvo.identificador()).tamanho());
+    }
+
+    @Test
     void deveRejeitarArquivoVazioConteudoFalsoMimeEExtensoesProibidas() throws Exception {
         ImagemReferenciaStorageService service = criarService();
         byte[] jpeg = imagem("jpg");
@@ -54,6 +74,17 @@ class ImagemReferenciaStorageServiceTest {
         ));
         assertThrows(BusinessException.class, () -> service.salvar(
                 arquivoImagem("executavel.jpg", "image/jpeg", new byte[]{'M', 'Z', 0, 0})
+        ));
+        assertThrows(BusinessException.class, () -> service.salvar(
+                arquivoImagem("jpeg-sem-scan.jpg", "image/jpeg", new byte[]{
+                        (byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0,
+                        (byte) 0xFF, (byte) 0xD9
+                })
+        ));
+        assertThrows(BusinessException.class, () -> service.salvar(
+                arquivoImagem("jpeg-sem-final.jpg", "image/jpeg", new byte[]{
+                        (byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xDA, 0, 0
+                })
         ));
         assertThrows(BusinessException.class, () -> service.salvar(
                 arquivoImagem("foto.jpg", "image/png", jpeg)
@@ -88,7 +119,10 @@ class ImagemReferenciaStorageServiceTest {
         var salvo = service.salvar(arquivoImagem(
                 "../../referencia.jpg",
                 "image/jpeg",
-                new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xD9}
+                new byte[]{
+                        (byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xDA,
+                        (byte) 0xFF, (byte) 0xD9
+                }
         ));
 
         assertEquals("referencia.jpg", salvo.nomeOriginal());
@@ -114,6 +148,13 @@ class ImagemReferenciaStorageServiceTest {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         ImageIO.write(imagem, formato, bytes);
         return bytes.toByteArray();
+    }
+
+    private byte[] jpegRealComDadosAposMarcadorFinal() throws IOException {
+        BufferedImage imagem = new BufferedImage(776, 1012, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        ImageIO.write(imagem, "jpg", bytes);
+        return Arrays.copyOf(bytes.toByteArray(), 188 * 1024);
     }
 
     private byte[] webpMinimo() {
@@ -196,6 +237,7 @@ class ImagemReferenciaStorageServiceTest {
                 private int valorNaPosicao(long indice) {
                     if (indice == 0 || indice == 2 || indice == tamanho - 2) return 0xFF;
                     if (indice == 1) return 0xD8;
+                    if (indice == 3) return 0xDA;
                     if (indice == tamanho - 1) return 0xD9;
                     return 0;
                 }
